@@ -245,7 +245,7 @@ jurisdiction. That is on you, not on this tool.
 
 ```bash
 make lint        # builds LectureKit with every warning fatal
-make test        # swift test — 193 tests
+make test        # swift test — 194 tests
 make check       # lint, then the app build, then test
 make app         # Debug build of the app
 make snapshots   # regenerate Snapshots/

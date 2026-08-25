@@ -135,6 +135,12 @@ struct FixResourceLinksTests {
         #expect(fixed.contains("search?q=Some+Paper"))
     }
 
+    @Test("an image is left alone, not turned into a search")
+    func ignoresImages() {
+        let img = "![a diagram](https://example.com/fig.png)"
+        #expect(fixResourceLinks(img) == img)
+    }
+
     @Test("links inside code fences are never touched")
     func ignoresFencedLinks() {
         let fenced = "```\n[x](https://example.com/page)\n```"

@@ -378,6 +378,9 @@ private func rewriteBadLinks(in line: String) -> String {
     var rest = Substring(line)
 
     while let open = rest.firstIndex(of: "["),
+        // `![alt](src)` is an image, not a link. Rewriting its source to a
+        // search URL replaces the picture with a broken one.
+        open == rest.startIndex || rest[rest.index(before: open)] != "!",
         let close = rest[open...].firstIndex(of: "]"),
         rest.index(after: close) < rest.endIndex,
         rest[rest.index(after: close)] == "(",
