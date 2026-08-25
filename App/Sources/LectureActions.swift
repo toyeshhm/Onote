@@ -269,7 +269,7 @@ extension LectureActions {
             date: entry.date,
             course: entry.course,
             topic: entry.topic,
-            finalNotes: fixCallouts(markdown),
+            finalNotes: repairNote(markdown),
             transcript: transcript,
             // Zero when the note never carried a duration. The renderer writes
             // `duration_min` unconditionally, so the alternative is inventing a

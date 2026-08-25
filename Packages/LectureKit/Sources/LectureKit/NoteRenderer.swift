@@ -47,7 +47,13 @@ public enum Prompts {
         use. Use numbered lists for anything sequential (algorithms, procedures, proofs). Use a \
         markdown table when comparing three or more things across the same dimensions. Put \
         worked examples in ```code fences``` when they are code, or in $$display maths$$ when \
-        they are derivations.
+        they are derivations. Where the thing being \
+        taught IS a structure -- a branching process, a hierarchy, a state machine, a sequence \
+        of interactions -- draw it as a ```mermaid fence, which Obsidian renders. Gate this \
+        hard: never a diagram to decorate a section, never one that restates a list you already \
+        wrote, and never for continuous mathematics, where a vector, a curve or a geometric \
+        argument belongs in LaTeX. Most lectures deserve none. Keep node labels short and free \
+        of brackets, quotes, LaTeX and line breaks, all of which break the render.
 
         `## Key terms`
         A markdown table: `| Term | Definition |`. Only terms actually introduced in this lecture.
@@ -58,6 +64,19 @@ public enum Prompts {
 
         `## Open questions`
         Threads left unresolved or explicitly deferred to a later lecture. Omit if none.
+
+        `## Resources`
+        3-5 places to go and actually learn this material, best first. Name the specific thing: \
+        the channel AND the series, the course number AND the lecture, the textbook AND the \
+        section. "Search YouTube for vectors" is useless and does not count. Give one line on \
+        what each covers and why it earns a place. Link each as \
+        `[search](https://www.youtube.com/results?search_query=words+joined+by+plus)` for video \
+        or `[search](https://www.google.com/search?q=words+joined+by+plus)` for anything else. \
+        The URL must ALWAYS be one of those two search forms. NEVER write a \
+        `youtube.com/watch?v=` link, a video id, a DOI, or any other direct URL: you have no \
+        way to check whether it is live, and a dead link sends a student nowhere. Use only \
+        resources you are confident exist and are widely known. Omit this whole heading if the \
+        lecture was administrative or you have nothing specific worth naming.
 
         Rules:
         - The transcript is ASR output with errors. Silently correct obvious mishearings from \
@@ -97,13 +116,32 @@ public enum Prompts {
         use. Use numbered lists for anything sequential (algorithms, procedures, proofs). Use a \
         markdown table when comparing three or more things across the same dimensions. Put \
         worked examples in ```code fences``` when they are code, or in $$display maths$$ when \
-        they are derivations.
+        they are derivations. Where the thing being \
+        taught IS a structure -- a branching process, a hierarchy, a state machine, a sequence \
+        of interactions -- draw it as a ```mermaid fence, which Obsidian renders. Gate this \
+        hard: never a diagram to decorate a section, never one that restates a list you already \
+        wrote, and never for continuous mathematics, where a vector, a curve or a geometric \
+        argument belongs in LaTeX. Most lectures deserve none. Keep node labels short and free \
+        of brackets, quotes, LaTeX and line breaks, all of which break the render.
 
         `## Key terms`
         A markdown table: `| Term | Definition |`. Only terms actually introduced here.
 
         `## Open questions`
         Threads the material leaves unresolved, or explicitly defers. Omit if none.
+
+        `## Resources`
+        3-5 places to go and actually learn this material, best first. Name the specific thing: \
+        the channel AND the series, the course number AND the lecture, the textbook AND the \
+        section. "Search YouTube for vectors" is useless and does not count. Give one line on \
+        what each covers and why it earns a place. Link each as \
+        `[search](https://www.youtube.com/results?search_query=words+joined+by+plus)` for video \
+        or `[search](https://www.google.com/search?q=words+joined+by+plus)` for anything else. \
+        The URL must ALWAYS be one of those two search forms. NEVER write a \
+        `youtube.com/watch?v=` link, a video id, a DOI, or any other direct URL: you have no \
+        way to check whether it is live, and a dead link sends a student nowhere. Use only \
+        resources you are confident exist and are widely known. Omit this whole heading if the \
+        lecture was administrative or you have nothing specific worth naming.
 
         Rules:
         - Write ALL maths as LaTeX: $O(\\log n)$, not "O of log n".
@@ -213,6 +251,192 @@ func yamlSafe(_ raw: String) -> String {
         .replacingOccurrences(of: "\"", with: "\\\"")
         .replacingOccurrences(of: "\n", with: "\\n")
         .replacingOccurrences(of: "\r", with: "\\r")
+}
+
+// MARK: - Mermaid repair
+
+/// The diagram keywords Mermaid accepts on a block's first line.
+///
+/// Listed rather than pattern-matched: an unknown word here costs a diagram its
+/// render, and a pattern loose enough to admit every real type admits every
+/// typo too.
+private let mermaidDiagramTypes = [
+    "flowchart", "graph", "sequenceDiagram", "stateDiagram-v2", "stateDiagram",
+    "classDiagram", "erDiagram", "journey", "gantt", "pie", "mindmap", "timeline",
+    "gitGraph", "quadrantChart", "xychart-beta", "block-beta", "sankey-beta",
+    "requirementDiagram", "C4Context",
+]
+
+/// Downgrade a malformed ```mermaid block to a plain fence.
+///
+/// Obsidian renders Mermaid natively, and renders a *broken* block as a red
+/// "Error parsing Mermaid" box with the content hidden inside it. These notes
+/// are read back months later and a term of them is a lot of red, so a block
+/// that fails the check becomes a `text` fence instead: the content stays
+/// visible and readable, and the note stays quiet.
+///
+/// This is a shape check, not a Mermaid parser. It catches what a model actually
+/// gets wrong — an unknown diagram type, an unclosed node label, an empty block
+/// — and nothing subtler; a well-shaped diagram Mermaid still rejects reaches
+/// the vault exactly as before.
+///
+/// ponytail: three heuristics, no dependency. Swap in a real parse only if error
+/// boxes actually turn up in the vault.
+public func fixMermaid(_ markdown: String) -> String {
+    var out: [String] = []
+    var block: [String]?
+    var opener = ""
+
+    for line in markdown.split(separator: "\n", omittingEmptySubsequences: false) {
+        guard block != nil else {
+            if isMermaidOpener(line) {
+                block = []
+                opener = String(line)
+            } else {
+                out.append(String(line))
+            }
+            continue
+        }
+        if isFence(line) {
+            let body = block ?? []
+            let fence = opener.replacingOccurrences(of: "mermaid", with: "text")
+            out.append(mermaidLooksRenderable(body) ? opener : fence)
+            out.append(contentsOf: body)
+            out.append(String(line))
+            block = nil
+            continue
+        }
+        block?.append(String(line))
+    }
+
+    // An unterminated block is the model running out of tokens mid-diagram. It
+    // cannot render, and it has no closing fence to rewrite, so the opener is
+    // downgraded and the partial content kept.
+    if let body = block {
+        out.append(opener.replacingOccurrences(of: "mermaid", with: "text"))
+        out.append(contentsOf: body)
+    }
+    return out.joined(separator: "\n")
+}
+
+/// Query parameters that make a URL a search rather than a destination.
+///
+/// The distinction is the whole point. A search URL with a stale parameter name
+/// degrades to a site's empty search page; a direct URL with a guessed id is a
+/// dead end. Only the second kind can send a student nowhere.
+private let searchQueryKeys = [
+    "q=", "query=", "search=", "search_query=", "page_search_query=", "k=", "text=",
+]
+
+/// Rewrite any link that is not a search into one that is.
+///
+/// `ClaudeRunner` passes `--tools ""`, so the model writing these notes cannot
+/// check that a URL resolves. Asked for a video it will happily produce a
+/// `watch?v=` link with an invented id — the single most hallucination-prone
+/// thing it could be asked for, and unfalsifiable at a glance months later when
+/// the note is read. The prompt forbids it; measured against a real lecture the
+/// prompt alone did not hold, so the invariant is enforced here instead.
+///
+/// A bad link keeps its line's descriptive text — the resource is named in bold
+/// and that naming is the part with the value — and becomes a Google search for
+/// that name, which cannot dead-end.
+public func fixResourceLinks(_ markdown: String) -> String {
+    var out: [String] = []
+    var inFence = false
+
+    for line in markdown.split(separator: "\n", omittingEmptySubsequences: false) {
+        if isFence(line) { inFence.toggle() }
+        guard !inFence, line.contains("](http") else {
+            out.append(String(line))
+            continue
+        }
+        out.append(rewriteBadLinks(in: String(line)))
+    }
+    return out.joined(separator: "\n")
+}
+
+/// The bold run naming the resource, which is what a search should look for.
+///
+/// Falls back to the link text, then to the line: a line with no bold on it is
+/// not the shape the prompt asks for, and a search for its prose still lands
+/// somewhere nearer than a dead video id.
+private func searchTerms(for line: String, linkText: String) -> String {
+    let bold = line.components(separatedBy: "**")
+    let name = bold.count >= 3 ? bold[1] : (linkText.isEmpty ? line : linkText)
+    let words =
+        name
+        .replacingOccurrences(of: "*", with: " ")
+        .replacingOccurrences(of: "$", with: " ")
+        .replacingOccurrences(of: "\\", with: " ")
+        .split(whereSeparator: { !$0.isLetter && !$0.isNumber })
+        .prefix(12)
+    return words.joined(separator: "+")
+}
+
+private func rewriteBadLinks(in line: String) -> String {
+    var result = ""
+    var rest = Substring(line)
+
+    while let open = rest.firstIndex(of: "["),
+        let close = rest[open...].firstIndex(of: "]"),
+        rest.index(after: close) < rest.endIndex,
+        rest[rest.index(after: close)] == "(",
+        let end = rest[close...].firstIndex(of: ")")
+    {
+        let urlStart = rest.index(close, offsetBy: 2)
+        let url = String(rest[urlStart..<end])
+        let text = String(rest[rest.index(after: open)..<close])
+
+        result += rest[..<open]
+        if url.hasPrefix("http"), !searchQueryKeys.contains(where: { url.contains($0) }) {
+            let terms = searchTerms(for: line, linkText: text)
+            result += "[search](https://www.google.com/search?q=\(terms))"
+        } else {
+            result += rest[open...end]
+        }
+        rest = rest[rest.index(after: end)...]
+    }
+    return result + rest
+}
+
+/// Both passes a final note needs, in the order they have to run.
+///
+/// One function rather than two calls at each site: there are three places a
+/// final note is written and a fourth that only wants callouts, which is exactly
+/// the shape where one site quietly ends up missing a pass.
+public func repairNote(_ markdown: String) -> String {
+    fixResourceLinks(fixMermaid(fixCallouts(markdown)))
+}
+
+private func isMermaidOpener(_ line: Substring) -> Bool {
+    let s = line.drop(while: \.isWhitespace)
+    guard s.hasPrefix("```") || s.hasPrefix("~~~") else { return false }
+    return s.dropFirst(3).drop(while: \.isWhitespace).lowercased().hasPrefix("mermaid")
+}
+
+/// Three cheap checks, each one an error seen from a model rather than a guess.
+private func mermaidLooksRenderable(_ body: [String]) -> Bool {
+    // A diagram type has to come first: Mermaid reads it to pick a renderer, and
+    // without one there is nothing to render whatever follows.
+    guard let first = body.first(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty })
+    else { return false }
+    let head = first.trimmingCharacters(in: .whitespaces)
+    guard mermaidDiagramTypes.contains(where: { head.hasPrefix($0) }) else { return false }
+
+    // Node labels are bracketed, and an unclosed one swallows the rest of the
+    // diagram. Counted across the block, not per line: `flowchart` subgraphs and
+    // `mindmap` nodes legitimately leave a bracket open at a line's end.
+    for pair in [("[", "]"), ("(", ")"), ("{", "}")] {
+        let opens = body.reduce(0) { $0 + $1.filter { String($0) == pair.0 }.count }
+        let closes = body.reduce(0) { $0 + $1.filter { String($0) == pair.1 }.count }
+        if opens != closes { return false }
+    }
+
+    // A type line on its own draws nothing.
+    return body.contains {
+        let t = $0.trimmingCharacters(in: .whitespaces)
+        return !t.isEmpty && t != head
+    }
 }
 
 private func isFence(_ line: Substring) -> Bool {

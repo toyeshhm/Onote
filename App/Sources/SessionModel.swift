@@ -496,7 +496,7 @@ final class SessionModel {
                 system: Prompts.final, model: settings.finalModel, timeout: 600)
         }
         if let markdown {
-            note.finalNotes = fixCallouts(markdown)
+            note.finalNotes = repairNote(markdown)
         } else if isReading {
             // Nothing is filed. A lecture whose notes pass fails still has a
             // transcript and a set of live sections worth keeping, so its note
@@ -754,7 +754,7 @@ final class SessionModel {
         let prompt = NoteWriterPrompts.finalNotes(transcript: note.transcript, course: note.course)
         if let markdown = try? await claude.run(
             prompt: prompt, system: Prompts.final, model: settings.finalModel, timeout: 600) {
-            note.finalNotes = fixCallouts(markdown)
+            note.finalNotes = repairNote(markdown)
         }
         notePath = writer.saveAll(&note, settings: settings).first
     }
