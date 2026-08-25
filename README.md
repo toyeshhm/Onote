@@ -4,9 +4,15 @@
 
 **Record a lecture; it is transcribed on this Mac's Neural Engine, and no audio
 ever leaves the machine.** Structured study notes — summary, key terms, likely
-exam material, open questions, full transcript — are then filed into your
-Obsidian vault under the course the lecture belongs to, which the app works out
-from what the lecturer says.
+exam material, open questions, where to go and learn it properly, full
+transcript — are then filed into your Obsidian vault under the course the
+lecture belongs to, which the app works out from what the lecturer says.
+
+Where the thing being taught is a structure rather than an argument, the notes
+draw it as a Mermaid diagram, which Obsidian renders. Where a lecture has
+somewhere better to send you, they end in a short reading list — a named series,
+course or textbook section, each linked as a search rather than a direct URL,
+because the model writing the note has no way to check that a link is live.
 
 A PDF or a web page can be written up the same way: its text is read on this Mac
 — including scans, which are read with on-device OCR — and the notes are filed
@@ -239,7 +245,7 @@ jurisdiction. That is on you, not on this tool.
 
 ```bash
 make lint        # builds LectureKit with every warning fatal
-make test        # swift test — 174 tests
+make test        # swift test — 193 tests
 make check       # lint, then the app build, then test
 make app         # Debug build of the app
 make snapshots   # regenerate Snapshots/
