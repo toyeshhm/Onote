@@ -69,6 +69,8 @@ final class SessionModel {
     /// Transcript words already sent to a live pass, so the next one can tell how
     /// much is genuinely new.
     private var wordsSummarised = 0
+    /// When a confirmed transcript update last arrived. See `watchForStall`.
+    private var lastConfirmedAt = Date()
 
     private let writer = VaultWriter()
 
@@ -649,10 +651,46 @@ final class SessionModel {
             // baked into a note is the bug the Python had to patch by hand.
             for await text in transcriber.confirmedText {
                 guard let self, !Task.isCancelled else { return }
+                self.lastConfirmedAt = Date()
                 self.transcript = text
                 self.note.transcript = text
                 await self.detectCourse(force: false)
                 await self.livePassIfDue()
+            }
+        })
+
+        watchForStall()
+    }
+
+    /// No confirmed speech for this long during a recording is reported.
+    ///
+    /// Confirmations arrive about every `chunkSeconds` while anyone is talking,
+    /// so two minutes is a dozen missed windows rather than a pause for breath —
+    /// wide enough that a lecturer working silently at the board does not trip
+    /// it, narrow enough to catch a stall while the lecture can still be saved.
+    private static let stallWarningAfter: TimeInterval = 120
+
+    /// Report a transcriber that has stopped confirming.
+    ///
+    /// Everything downstream of `confirmedText` — the live view, course
+    /// detection, every live pass — runs only when a confirmed update arrives.
+    /// When they stop the pipeline does not fail, it simply goes quiet, and the
+    /// recording looks exactly like a healthy one for the rest of the lecture.
+    /// Nothing else in the app would say so. The recording is not in danger
+    /// either way — the kept transcript is a batch pass over the WAV — so this
+    /// warns and does not stop anything.
+    private func watchForStall() {
+        tasks.append(Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(15))
+                guard let self, !Task.isCancelled, self.phase == .recording else { return }
+                let quiet = Date().timeIntervalSince(self.lastConfirmedAt)
+                guard quiet >= Self.stallWarningAfter else {
+                    self.statusLine = "Recording"
+                    continue
+                }
+                self.statusLine =
+                    "No confirmed speech for \(Int(quiet / 60)) min — check the microphone"
             }
         })
     }
@@ -735,6 +773,7 @@ final class SessionModel {
         hasDetected = false
         wordsSummarised = 0
         lastLivePass = Date()
+        lastConfirmedAt = Date()
     }
 
     private func fail(_ error: any Error) {

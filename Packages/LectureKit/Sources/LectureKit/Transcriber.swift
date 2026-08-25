@@ -17,7 +17,31 @@ public actor Transcriber {
     /// whatever we feed it to 16 kHz internally, so the capture format is free.
     private static let version: AsrModelVersion = .v3
 
-    private let manager = SlidingWindowAsrManager()
+    /// The window layout is FluidAudio's `.streaming` preset — 2 + 11 + 2 fits the
+    /// model's fixed 15 s input exactly — but the confirmation bar is set below
+    /// anything it ships.
+    ///
+    /// Both presets confirm at 0.80 or higher, and `SlidingWindowAsrManager()`
+    /// takes the stricter one by default. Measured in a lecture hall: a lecturer
+    /// speaking from the front sat under 0.80 for forty minutes, so no window was
+    /// ever promoted out of volatile, `confirmedText` yielded nothing, and every
+    /// live pass starved — silently, because the decoder was running the whole
+    /// time and the recording looked healthy from the outside.
+    ///
+    /// The bar is what buys settled wording, so lowering it puts more provisional
+    /// text in the live sections. That is affordable here and nowhere else: the
+    /// kept transcript and the final note both come from `transcribeFile` over
+    /// the finished WAV, so no durable text is written from streaming output.
+    static let asrConfig = SlidingWindowAsrConfig(
+        chunkSeconds: 11.0,
+        hypothesisChunkSeconds: 1.0,
+        leftContextSeconds: 2.0,
+        rightContextSeconds: 2.0,
+        minContextForConfirmation: 10.0,
+        confirmationThreshold: 0.6
+    )
+
+    private let manager = SlidingWindowAsrManager(config: Transcriber.asrConfig)
     private var pump: Task<Void, Never>?
     private var intake: Task<Void, Never>?
 

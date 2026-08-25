@@ -181,3 +181,74 @@ func transcribesAShortSpokenFile() async throws {
     let text = try await Transcriber.transcribeFile(url)
     #expect(!text.isEmpty)
 }
+
+// MARK: - Streaming confirmation
+
+/// Speak `text` into a WAV with `say`, or fail the test.
+private func speak(_ text: String, to url: URL) throws {
+    let say = Process()
+    say.executableURL = URL(fileURLWithPath: "/usr/bin/say")
+    say.arguments = [
+        "--data-format=LEI16@22050", "--file-format=WAVE", "-o", url.path, text,
+    ]
+    try say.run()
+    say.waitUntilExit()
+    try #require(say.terminationStatus == 0)
+}
+
+/// The confirmation bar must stay below every preset FluidAudio ships.
+///
+/// `SlidingWindowAsrManager()` defaults to 0.85 and the `.streaming` preset is
+/// 0.80. A lecture recorded at either confirmed nothing for forty minutes: the
+/// live view, course detection and every live pass hang off `confirmedText`, so
+/// all three went quiet while the decoder ran normally and the app reported a
+/// healthy recording throughout. Deleting the explicit config — it reads like
+/// redundant boilerplate — silently restores 0.85, which is why this asserts the
+/// bound rather than the exact value.
+@Test func confirmationBarIsBelowBothPresets() {
+    #expect(Transcriber.asrConfig.confirmationThreshold < 0.80)
+}
+
+/// The streaming path yields confirmed text for real speech, end to end.
+///
+/// Gated on cached models like the batch test: downloading them is gigabytes.
+@Test(.enabled(if: Transcriber.modelsAreCached), .timeLimit(.minutes(3)))
+func streamingConfirmsRealSpeech() async throws {
+    let url = scratchURL()
+    defer { try? FileManager.default.removeItem(at: url) }
+
+    // Comfortably past `minContextForConfirmation`: nothing is promoted out of
+    // volatile before ten seconds have been processed, however clear the speech.
+    try speak(
+        String(
+            repeating: "A vector in R three is an ordered triple of real numbers. ",
+            count: 6),
+        to: url)
+
+    let transcriber = Transcriber()
+    try await transcriber.loadModels()
+    try await transcriber.start()
+
+    // Started before any audio is fed. The stream buffers, but taking the first
+    // element from a task that is already suspended on it is the shape that does
+    // not depend on that.
+    let firstConfirmed: Task<String?, Never> = Task {
+        for await text in transcriber.confirmedText { return text }
+        return nil
+    }
+
+    let file = try AVAudioFile(forReading: url)
+    let format = file.processingFormat
+    while file.framePosition < file.length {
+        let buffer = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4_096))
+        try file.read(into: buffer)
+        guard buffer.frameLength > 0 else { break }
+        transcriber.feed(buffer)
+    }
+
+    // Closes `confirmedText` whether or not anything was ever confirmed, so the
+    // await below cannot hang when this regresses.
+    _ = try await transcriber.finish()
+    let confirmed = await firstConfirmed.value
+    #expect(confirmed?.isEmpty == false)
+}
