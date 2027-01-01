@@ -22,6 +22,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Here rather than in a view: the snapshot tool mounts the views, and
         // must never pick up a real recording.
         Task { await session.recover() }
+
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(letSheetsQuit),
+            name: NSWindow.willBeginSheetNotification, object: nil)
+    }
+
+    /// AppKit ignores Quit while a sheet is up, which left the first-run screen no
+    /// way out of the app. `applicationShouldTerminate` still guards a recording.
+    @objc private func letSheetsQuit() {
+        for window in NSApp.windows { window.preventsApplicationTerminationWhenModal = false }
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

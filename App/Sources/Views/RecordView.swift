@@ -297,6 +297,8 @@ struct RecordView: View {
     /// about a lecture the user does not remember handing it.
     @ViewBuilder private var inbox: some View {
         if session.inboxPending > 0 || session.inboxWorking != nil {
+            // The file being written up is still counted as pending.
+            let waiting = session.inboxPending - (session.inboxWorking == nil ? 0 : 1)
             VStack(alignment: .leading, spacing: Spacing.sm) {
                 sectionRule("From your phone")
                 if let working = session.inboxWorking {
@@ -304,15 +306,13 @@ struct RecordView: View {
                         .font(Typography.bodyText)
                         .foregroundStyle(Palette.ink)
                 }
-                if session.inboxPending > 0 {
+                if waiting > 0 {
                     // "File", not "recording": the inbox takes PDFs as well now,
                     // and a count that calls a chapter of the textbook a
                     // recording reads as the app having mistaken what it found.
                     // Everything counted here is a file — a link is written up
                     // directly and never lands in the inbox.
-                    Text(session.inboxPending == 1
-                        ? "1 more file waiting."
-                        : "\(session.inboxPending) more files waiting.")
+                    Text(waiting == 1 ? "1 more file waiting." : "\(waiting) more files waiting.")
                         .font(Typography.ui)
                         .foregroundStyle(Palette.inkSoft)
                 }
