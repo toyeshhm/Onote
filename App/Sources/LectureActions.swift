@@ -263,6 +263,8 @@ extension LectureActions {
             // reading it, and a timeout here throws away the only copy of a
             // pass the user waited minutes for.
             timeout: 600)
+        // Accepting an empty rewrite would replace good notes with nothing.
+        guard !markdown.isBlank else { throw LectureKitError.claudeFailed("The reply was empty.") }
 
         let front = frontmatter(in: text)
         let note = LectureNote(

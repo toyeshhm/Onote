@@ -58,7 +58,7 @@ targets:
         # tap instead of prompting.
         NSMicrophoneUsageDescription: >-
           Onote records your lectures so it can transcribe them on this
-          Mac. Audio never leaves your machine.
+          Mac. It never uploads the audio.
         NSHumanReadableCopyright: MIT
         LSApplicationCategoryType: public.app-category.education
     entitlements:

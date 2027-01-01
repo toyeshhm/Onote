@@ -207,7 +207,7 @@ public enum QuitWarning {
             return "Notes are still being written. The recording is kept, and they are finished the next time you open the app."
         }
         if inbox {
-            return "A file from your inbox is still being written up. A recording is tried again the next time you open the app. A PDF has to be added again."
+            return "A file from your inbox is still being written up, and quitting stops it. A recording stays in the inbox folder. A PDF has to be added again."
         }
         return nil
     }

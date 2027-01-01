@@ -29,6 +29,6 @@
 	<key>NSHumanReadableCopyright</key>
 	<string>MIT</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Onote records your lectures so it can transcribe them on this Mac. Audio never leaves your machine.</string>
+	<string>Onote records your lectures so it can transcribe them on this Mac. It never uploads the audio.</string>
 </dict>
 </plist>

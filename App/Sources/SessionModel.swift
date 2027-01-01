@@ -263,10 +263,12 @@ final class SessionModel {
         let inbox = settings.inboxDirectory
         try? InboxWatcher.prepare(inbox)
 
-        let waiting = await Task.detached {
+        let found = await Task.detached {
             InboxWatcher.pending(in: inbox, settledFor: settledFor)
-        }.value.filter { !automatic || !inboxFailed.contains($0.url) }
-        inboxPending = waiting.count
+        }.value
+        // Failed files still count, so the screen says they are waiting.
+        inboxPending = found.count
+        let waiting = found.filter { !automatic || !inboxFailed.contains($0.url) }
         guard !waiting.isEmpty else { return }
         Self.log.info("inbox: \(waiting.count) recording(s) waiting")
 
@@ -276,7 +278,7 @@ final class SessionModel {
             // the live pipeline needs the transcriber and the subscription.
             guard phase == .idle else { break }
             await writeUp(item)
-            inboxPending = max(0, inboxPending - 1)
+            if !inboxFailed.contains(item.url) { inboxPending = max(0, inboxPending - 1) }
         }
         inboxWorking = nil
     }
@@ -444,7 +446,7 @@ final class SessionModel {
             // PDF really landed, but with no note there is nothing pointing at
             // it: left in `Written up/` it is a file the user never moved,
             // written up nowhere, that no later pass will look at again. Put it
-            // back and the next pass finds it.
+            // back, where the next launch or the next file added finds it.
             try? FileManager.default.moveItem(at: home, to: item.url)
         }
         if filed, item.kind == .audio {
@@ -749,7 +751,7 @@ final class SessionModel {
                 self.level = value
                 self.elapsed = await capture.capturedDuration
                 if self.captureFailure == nil, let why = await capture.writeFailure {
-                    self.captureFailure = "The recording has stopped: \(why). Stop, then record again to keep going."
+                    self.captureFailure = "The recording has stopped: \(why). Check the microphone and free disk space, then stop and record again."
                     self.statusLine = self.captureFailure ?? why
                     // Now, not only at stop: a crash in between must not forget it.
                     self.markAudioLoss()
@@ -805,6 +807,7 @@ final class SessionModel {
                 heard = saved
                 if silentChecks == 1 { await self.capture?.resume() }
                 if silentChecks == 2 { await self.capture?.fail("no sound is arriving") }
+                guard self.phase == .recording else { return }
                 let quiet = Date().timeIntervalSince(self.lastConfirmedAt)
                 guard quiet >= Self.stallWarningAfter else {
                     self.statusLine = self.captureFailure ?? self.liveFailure ?? "Recording"
