@@ -143,16 +143,15 @@ struct DetectionTests {
 
     @Test("a few words of speech decide nothing")
     func shortTranscriptIsUndecidable() async {
-        guard let claude = ClaudeRunner.locate() else { return }
-        let guess = await CourseDetector(claude: ClaudeRunner(claudePath: claude))
+        // Returns before calling anything, so a binary that cannot run is enough.
+        let guess = await CourseDetector(
+            claude: ClaudeRunner(claudePath: URL(fileURLWithPath: "/nonexistent/claude")))
             .detect(text: "okay so today um", candidates: [:], model: "sonnet", material: .lecture)
         #expect(guess == nil)
     }
 
-    @Test("a lecture on binary search trees picks the CS course")
+    @Test("a lecture on binary search trees picks the CS course", .enabled(if: liveClaude))
     func detectsCourseFromRealTranscript() async {
-        guard let claude = ClaudeRunner.locate() else { return }
-
         let transcript = """
             Okay, so last time we finished up with linked lists, and today we are going to talk
             about binary search trees. The invariant is that every key in the left subtree is
@@ -164,7 +163,7 @@ struct DetectionTests {
             has two children you have to promote its in-order successor.
             """
 
-        let guess = await CourseDetector(claude: ClaudeRunner(claudePath: claude)).detect(
+        let guess = await CourseDetector(claude: ClaudeRunner()).detect(
             text: transcript,
             candidates: ["CS 314H": "Algorithms and Data Structures", "M 408D": "Calculus"],
             model: "sonnet",
