@@ -301,7 +301,7 @@ public struct CourseGuess: Sendable, Equatable {
 /// this on `LectureNote` rather than forking a second note type is deliberate:
 /// `VaultWriter`, `NoteRenderer` and the per-target relocation tracking are
 /// subtle and correct, and a parallel type would fork all three.
-public enum NoteSource: Sendable, Equatable {
+public enum NoteSource: Sendable, Equatable, Codable {
     /// Recorded in the app, or audio picked up from the inbox.
     case lecture
     /// `ocr` is true when the PDF had no text layer and Vision read it instead.
@@ -390,7 +390,7 @@ public enum SourceFailure: LocalizedError, Sendable, Equatable {
 /// Whole-file rewriting is deliberate: the live pass, the final pass and the
 /// transcript never have to parse or splice each other's markdown, and Obsidian
 /// reloads an externally-changed file automatically.
-public struct LectureNote: Sendable, Equatable {
+public struct LectureNote: Sendable, Equatable, Codable {
     public var date: String
     public var course: String
     public var topic: String

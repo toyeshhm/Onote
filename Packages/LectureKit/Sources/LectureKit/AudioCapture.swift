@@ -50,6 +50,9 @@ public actor AudioCapture {
     /// is when the caller wants it for the note.
     public var capturedDuration: TimeInterval { writer?.duration ?? 0 }
 
+    /// Set once a buffer could not be written, typically a full disk.
+    public var writeFailure: String? { writer?.failure }
+
     /// Begin capturing to `url`, teeing every buffer to `onBuffer`.
     ///
     /// `async` only because permission cannot be requested from a synchronous
@@ -143,20 +146,21 @@ public actor AudioCapture {
 /// actor, and both touch the file. Hopping to the actor from the tap would make
 /// every write async — audio would be reordered and dropped under load — so the
 /// file lives behind a lock instead of in actor state.
-final class AudioFileWriter: @unchecked Sendable {
+public final class AudioFileWriter: @unchecked Sendable {
     private static let log = Logger(subsystem: "LectureKit", category: "audio")
 
-    let url: URL
+    public let url: URL
     private let lock = NSLock()
     private let sampleRate: Double
     private var file: AVAudioFile?
     private var frames: AVAudioFramePosition = 0
+    private var lastFailure: String?
 
     /// Writes 16-bit PCM whatever the input format, so the result is a WAV any
     /// tool can read, while keeping the *processing* format identical to the
     /// tap's — `AVAudioFile.write` raises an ObjC exception, uncatchable from
     /// Swift, when the buffer format differs from the file's processing format.
-    init(url: URL, format: AVAudioFormat) throws {
+    public init(url: URL, format: AVAudioFormat) throws {
         self.url = url
         self.sampleRate = format.sampleRate
         let settings: [String: Any] = [
@@ -177,7 +181,7 @@ final class AudioFileWriter: @unchecked Sendable {
         }
     }
 
-    func write(_ buffer: AVAudioPCMBuffer) {
+    public func write(_ buffer: AVAudioPCMBuffer) {
         lock.lock()
         defer { lock.unlock() }
         guard let file else { return }
@@ -189,22 +193,30 @@ final class AudioFileWriter: @unchecked Sendable {
             try file.write(from: buffer)
             frames += AVAudioFramePosition(buffer.frameLength)
         } catch {
-            // A full disk must not tear down transcription mid-lecture. The
-            // shortfall is visible in `duration`, which stops advancing.
+            // A full disk must not tear down transcription mid-lecture, but the
+            // user has to hear about it while there is still lecture to save.
+            lastFailure = error.localizedDescription
             Self.log.error("audio write failed: \(error.localizedDescription)")
         }
     }
 
     /// Close the file and return its URL. Idempotent.
     @discardableResult
-    func close() -> URL {
+    public func close() -> URL {
         lock.lock()
         defer { lock.unlock() }
         file = nil  // AVAudioFile flushes the header and closes on deinit.
         return url
     }
 
-    var duration: TimeInterval {
+    /// Why audio stopped reaching the disk, or nil while it still is.
+    public var failure: String? {
+        lock.lock()
+        defer { lock.unlock() }
+        return lastFailure
+    }
+
+    public var duration: TimeInterval {
         lock.lock()
         defer { lock.unlock() }
         return sampleRate > 0 ? Double(frames) / sampleRate : 0

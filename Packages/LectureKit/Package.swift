@@ -15,6 +15,8 @@ let package = Package(
             name: "LectureKit",
             dependencies: [.product(name: "FluidAudio", package: "FluidAudio")]
         ),
-        .testTarget(name: "LectureKitTests", dependencies: ["LectureKit"]),
+        // Test helper: a real process for the crash-recovery test to kill.
+        .executableTarget(name: "RecordingProbe", dependencies: ["LectureKit"]),
+        .testTarget(name: "LectureKitTests", dependencies: ["LectureKit", "RecordingProbe"]),
     ]
 )
