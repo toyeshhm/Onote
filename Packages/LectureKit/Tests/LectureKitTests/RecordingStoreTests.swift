@@ -132,6 +132,21 @@ final class TinyDisk {
         #expect(try frames(writer.url) >= 16_000, "what was written before the disk filled survives")
     }
 
+    /// The manifest cannot be rewritten on a full disk, which is when this matters.
+    @Test func lostAudioCanBeRecordedOnAFullDisk() throws {
+        let disk = try TinyDisk(megabytes: 3)
+        let store = RecordingStore(root: disk.mount.appending(path: "Recordings"))
+        let (recording, claim) = try store.create()
+        _ = claim
+        try disk.fill()
+
+        #expect(store.audioLoss(of: recording) == nil)
+        try store.setAudioLoss(.partial, for: recording)
+        #expect(store.audioLoss(of: recording) == .partial)
+        try store.setAudioLoss(.filed, for: recording)
+        #expect(store.audioLoss(of: recording) == .filed)
+    }
+
     @Test func theNoteTravelsWithItsRecording() throws {
         let root = try scratchDirectory()
         defer { try? FileManager.default.removeItem(at: root) }

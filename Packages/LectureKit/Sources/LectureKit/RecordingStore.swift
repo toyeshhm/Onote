@@ -73,6 +73,26 @@ public struct RecordingStore: Sendable {
         return note
     }
 
+    /// Remember that audio stopped reaching the disk part-way through. An
+    /// extended attribute rather than a line in the manifest: the usual cause is
+    /// a full disk, where the manifest cannot be rewritten.
+    public func setAudioLoss(_ loss: AudioLoss, for recording: Recording) throws {
+        let value = Data(loss.rawValue.utf8)
+        let status = value.withUnsafeBytes {
+            setxattr(recording.directory.path, Self.lossKey, $0.baseAddress, $0.count, 0, 0)
+        }
+        guard status == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+    }
+
+    public func audioLoss(of recording: Recording) -> AudioLoss? {
+        var buffer = [UInt8](repeating: 0, count: 16)
+        let count = getxattr(recording.directory.path, Self.lossKey, &buffer, buffer.count, 0, 0)
+        guard count > 0 else { return nil }
+        return AudioLoss(rawValue: String(decoding: buffer.prefix(count), as: UTF8.self))
+    }
+
+    private static let lossKey = "com.toyeshhm.LectureNotes.audio-loss"
+
     /// Remove a recording whose note and audio are safely elsewhere.
     public func discard(_ recording: Recording) throws {
         try FileManager.default.removeItem(at: recording.directory)
@@ -86,6 +106,14 @@ public struct RecordingStore: Sendable {
     private func modified(_ url: URL) -> Date? {
         (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
     }
+}
+
+/// A recording whose audio file is shorter than the lecture.
+public enum AudioLoss: String, Sendable {
+    /// Still to be written up.
+    case partial
+    /// Its note is in the vault, and there is nothing more to do with it.
+    case filed
 }
 
 public struct Recording: Sendable, Equatable, Identifiable {

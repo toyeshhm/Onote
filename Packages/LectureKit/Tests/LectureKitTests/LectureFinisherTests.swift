@@ -129,6 +129,42 @@ private func contents(_ url: URL?) throws -> String {
         #expect(bench.audioSurvives(recording))
     }
 
+    @Test func audioCutShortNeverReplacesTheLiveTranscriptOrSaysSaved() async throws {
+        let bench = try Bench()
+        let (recording, claim) = try bench.record()
+        var note = bench.store.note(for: recording)
+        note.transcript = "FIRSTHALF SECONDHALF"
+        try bench.store.setAudioLoss(.partial, for: recording)
+
+        let result = await bench.finisher(try bench.working) { _ in "FIRSTHALF" }
+            .finish(recording, note: note, settings: bench.settings)
+
+        guard case .incompleteAudio = result.failure else {
+            Issue.record("expected incomplete audio, got \(String(describing: result.failure))")
+            return
+        }
+        let path = try #require(result.path)
+        #expect(try contents(path).contains("SECONDHALF"))
+        #expect(try contents(path).contains("sift down"))
+        #expect(bench.audioSurvives(recording))
+
+        // Offered again at every launch: the user's later edits stay the only copy.
+        try await Task.sleep(for: .milliseconds(20))
+        try "edited in Obsidian".write(to: path, atomically: true, encoding: .utf8)
+        let again = await bench.finisher(try bench.working)
+            .finish(recording, note: bench.store.note(for: recording), settings: bench.settings)
+        _ = claim
+
+        guard case .incompleteAudio = again.failure else {
+            Issue.record("expected incomplete audio again")
+            return
+        }
+        let folder = path.deletingLastPathComponent().path
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder).count == 1)
+        #expect(try contents(path) == "edited in Obsidian")
+        #expect(bench.audioSurvives(recording))
+    }
+
     @Test func aFullVaultKeepsTheRecording() async throws {
         var bench = try Bench()
         let disk = try TinyDisk(megabytes: 3)

@@ -13,6 +13,8 @@ public struct LectureFinisher: Sendable {
         case notes(any Error)
         case vault(any Error)
         case audioMove(any Error)
+        /// The note is filed, but the recording stops short of the lecture.
+        case incompleteAudio
     }
 
     public struct Result: Sendable {
@@ -42,6 +44,9 @@ public struct LectureFinisher: Sendable {
     /// The caller holds the recording's claim.
     public func finish(_ recording: Recording, note: LectureNote, settings: Settings) async -> Result {
         var note = note
+        let loss = store.audioLoss(of: recording)
+        // Writing it again would only fork a note the user may since have edited.
+        if loss == .filed { return Result(note: note, path: nil, failure: .incompleteAudio) }
         // A no-op for a file that was closed properly. If it fails, transcription
         // says what is wrong with the file.
         _ = try? WAVRepair.repair(recording.audio)
@@ -53,7 +58,10 @@ public struct LectureFinisher: Sendable {
         if note.finalNotes == nil {
             do {
                 let complete = try await transcribe(recording.audio)
-                if !complete.isEmpty { note.transcript = complete }
+                // A file cut short must not replace what the live pass heard of the rest.
+                if !complete.isEmpty, loss == nil || complete.count > note.transcript.count {
+                    note.transcript = complete
+                }
             } catch {
                 return stopped(.transcription(error), note, recording, settings)
             }
@@ -84,6 +92,11 @@ public struct LectureFinisher: Sendable {
         }
         writer.saveAll(&note, settings: settings)
         try? store.save(note, for: recording)
+        if loss != nil {
+            // If this fails the note is only written again.
+            try? store.setAudioLoss(.filed, for: recording)
+            return Result(note: note, path: path, failure: .incompleteAudio)
+        }
 
         if settings.keepAudio {
             do {

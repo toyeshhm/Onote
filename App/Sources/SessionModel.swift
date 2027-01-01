@@ -625,7 +625,13 @@ final class SessionModel {
                 self.awake = nil
             }
             _ = await capture?.stop()
-            _ = try? await transcriber?.finish()
+            let live = try? await transcriber?.finish()
+            if await capture?.writeFailure != nil {
+                markAudioLoss()
+                // The live transcriber also heard what never reached the disk.
+                if let live, live.count > note.transcript.count { note.transcript = live }
+                keepNote()
+            }
             capture = nil
             transcriber = nil
 
@@ -715,6 +721,8 @@ final class SessionModel {
         case .notes(let error): "Final notes failed. \(text(error))"
         case .vault(let error): "Couldn't write the note into your vault. \(text(error))"
         case .audioMove(let error): "Notes saved, but the audio couldn't be moved. \(text(error))"
+        case .incompleteAudio:
+            "The audio is incomplete: it stopped being saved partway. The notes were written from what there is."
         }
         Self.log.error("not finished: \(why, privacy: .public)")
         unfinishedWhy[recording.id] = why
@@ -732,6 +740,8 @@ final class SessionModel {
                 if self.captureFailure == nil, let why = await capture.writeFailure {
                     self.captureFailure = "The recording is no longer being saved. Free some disk space. (\(why))"
                     self.statusLine = self.captureFailure ?? why
+                    // Now, not only at stop: a crash in between must not forget it.
+                    self.markAudioLoss()
                 }
             }
         })
@@ -866,6 +876,15 @@ final class SessionModel {
     private func saveLiveNote() {
         notePath = writer.saveAll(&note, settings: settings).first
         keepNote()
+    }
+
+    private func markAudioLoss() {
+        guard let recording else { return }
+        do {
+            try store.setAudioLoss(.partial, for: recording)
+        } catch {
+            Self.log.error("could not mark the audio incomplete: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     /// Beside the audio, after every vault write: this is what a crash leaves.
