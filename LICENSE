@@ -19,14 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-The botanical plates in Assets/Plates are from Franz Eugen Köhler's
-"Köhler's Medizinal-Pflanzen" (1887), which is in the public domain. Each
-plate's species, source and licence are recorded in Assets/Plates/plates.json.
-
-This software depends on:
-
-  FluidAudio      Apache License 2.0
-  swift-markdown  Apache License 2.0 with Runtime Library Exception

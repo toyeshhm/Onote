@@ -1,0 +1,27 @@
+Onote
+Copyright (c) 2026 Toyeshh Medikonda. Licensed under the MIT License, see LICENSE.
+
+Scenery
+-------
+
+The scene images in Assets/Scenery, and the copies in site/assets, were
+generated with ChatGPT (OpenAI) for this project. Each one's credit is recorded
+in Assets/Scenery/scenery.json. They are not third-party photographs, and no
+separate open licence is claimed for them.
+
+Dependencies
+------------
+
+Onote is built with these. Each keeps its own licence, in its repository.
+
+  FluidAudio      Apache License 2.0
+                  https://github.com/FluidInference/FluidAudio
+                  Its ThirdPartyLicenses folder covers the code it includes
+                  (fastcluster, VBx).
+  swift-markdown  Apache License 2.0 with Runtime Library Exception
+                  https://github.com/swiftlang/swift-markdown
+  swift-cmark     BSD 2-Clause and others, see its COPYING file
+                  https://github.com/swiftlang/swift-cmark
+
+The speech models are not part of this repository or the app. FluidAudio
+downloads them on first use, under their own terms.
