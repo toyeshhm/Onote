@@ -119,6 +119,14 @@ public struct LectureFinisher: Sendable {
         if !note.transcript.isEmpty || !note.sections.isEmpty {
             note.avoidOtherNotes(in: settings)
             path = writer.saveAll(&note, settings: settings).first
+        } else if case .noSpeech = failure {
+            // Pressing record started a note in the vault and nothing went into
+            // it. Only a file untouched since is still ours: see `note(for:)`.
+            for url in store.note(for: recording).writtenPaths.values {
+                // If this fails the empty note is merely left where it is.
+                try? FileManager.default.removeItem(at: url)
+            }
+            note.writtenPaths = [:]
         }
         try? store.save(note, for: recording)
         return Result(note: note, path: path, failure: failure)

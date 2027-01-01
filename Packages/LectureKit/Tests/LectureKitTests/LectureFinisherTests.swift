@@ -165,6 +165,30 @@ private func contents(_ url: URL?) throws -> String {
         #expect(bench.audioSurvives(recording))
     }
 
+    @Test(arguments: [false, true])
+    func silenceLeavesNoEmptyNoteUnlessTheUserWroteInIt(edited: Bool) async throws {
+        let bench = try Bench()
+        let (recording, claim) = try bench.record()
+        // What pressing record does.
+        var note = bench.store.note(for: recording)
+        let path = try VaultWriter().save(&note, settings: bench.settings)
+        try bench.store.save(note, for: recording)
+        if edited {
+            try await Task.sleep(for: .milliseconds(20))
+            try "my own words".write(to: path, atomically: true, encoding: .utf8)
+        }
+
+        for _ in 0..<2 {
+            let result = await bench.finisher(try bench.working) { _ in "" }
+                .finish(recording, note: note, settings: bench.settings)
+            note = result.note
+        }
+        _ = claim
+
+        #expect(FileManager.default.fileExists(atPath: path.path) == edited)
+        if edited { #expect(try contents(path) == "my own words") }
+    }
+
     @Test func aFullVaultKeepsTheRecording() async throws {
         var bench = try Bench()
         let disk = try TinyDisk(megabytes: 3)
