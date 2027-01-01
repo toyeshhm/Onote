@@ -65,7 +65,7 @@ struct SidebarView: View {
     // MARK: Chrome
 
     private var title: some View {
-        Text("Lecture Notes")
+        Text("Onote")
             .font(Typography.uiBold)
             .foregroundStyle(Palette.ink)
             .padding(.horizontal, Spacing.lg)

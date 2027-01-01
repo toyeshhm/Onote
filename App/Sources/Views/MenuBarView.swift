@@ -154,7 +154,7 @@ struct MenuBarView: View {
 
     private var footer: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            Button("Open Lecture Notes") {
+            Button("Open Onote") {
                 openWindow(id: "main")
                 // A menu bar extra does not activate the app, so without this
                 // the window opens behind whatever the user was reading.

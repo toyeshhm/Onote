@@ -61,7 +61,7 @@ public enum WebReader {
         // Some sites serve a stub to an unrecognised agent, which strips to
         // nothing and reads to the user as the JavaScript case.
         request.setValue(
-            "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) LectureNotes",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) Onote",
             forHTTPHeaderField: "User-Agent")
 
         let (data, response) = try await fetch(

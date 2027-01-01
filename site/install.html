@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Install Lecture Notes</title>
-<meta name="description" content="What you need before Lecture Notes will run, how to get past Gatekeeper on an app that is not notarized, and how to build it from source.">
+<title>Install Onote</title>
+<meta name="description" content="What you need before Onote will run, how to get past Gatekeeper on an app that is not notarized, and how to build it from source.">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0A0F0B">
 <link rel="stylesheet" href="/style.f13e861e48.css">
@@ -15,12 +15,12 @@
 
 <nav class="nav" aria-label="Site">
   <div class="nav__in">
-    <a class="nav__home" href="/">Lecture Notes</a>
+    <a class="nav__home" href="/">Onote</a>
     <div class="nav__links">
       <a href="/">Overview</a>
       <a href="/install" aria-current="page">Install</a>
       <a href="/how-it-works">How it works</a>
-      <a class="nav__go" href="https://github.com/toyeshhm/lecture-notes-app/releases/tag/v0.1">Download</a>
+      <a class="nav__go" href="https://github.com/toyeshhm/Onote/releases/tag/v0.1">Download</a>
     </div>
   </div>
 </nav>
@@ -53,17 +53,17 @@
 <section class="reveal" aria-labelledby="run">
     <h2 id="run">Getting it running</h2>
 
-    <p>Download the zip from the release, unzip it, drag <code>LectureNotes.app</code> into <code>/Applications</code>, then read the first section on this page again before you double-click it, because it will not open. If you would rather not go through System Settings, strip the flag yourself:</p>
+    <p>Download the zip from the release, unzip it, drag <code>Onote.app</code> into <code>/Applications</code>, then read the first section on this page again before you double-click it, because it will not open. If you have the older <code>LectureNotes.app</code>, move it to the Trash, or both copies will watch the same inbox. If you would rather not go through System Settings, strip the flag yourself:</p>
 
     <div class="code" role="group" aria-label="Command to remove the quarantine flag" tabindex="0">
-<pre><code>xattr -dr com.apple.quarantine /Applications/LectureNotes.app</code></pre>
+<pre><code>xattr -dr com.apple.quarantine /Applications/Onote.app</code></pre>
     </div>
 
     <p>Either way you are the one vouching for the binary. Building it yourself avoids the question entirely, and takes about a minute:</p>
 
     <div class="code" role="group" aria-label="Commands to build from source" tabindex="0">
-<pre><code>git clone https://github.com/toyeshhm/lecture-notes-app.git
-cd lecture-notes-app
+<pre><code>git clone https://github.com/toyeshhm/Onote.git
+cd Onote
 brew install xcodegen
 make app</code></pre>
     </div>

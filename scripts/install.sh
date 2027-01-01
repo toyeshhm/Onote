@@ -15,8 +15,11 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-app=".build-xcode/Build/Products/Release/LectureNotes.app"
-target="/Applications/Lecture Notes.app"
+app=".build-xcode/Build/Products/Release/Onote.app"
+target="/Applications/Onote.app"
+# Where this app installed itself under its old name, and where the old zip was
+# dragged to. Two copies would watch the same inbox.
+old_copies=("/Applications/Lecture Notes.app" "/Applications/LectureNotes.app")
 bundle_id="com.toyeshhm.LectureNotes"
 
 [ -d "$app" ] || { echo "install.sh: no build at $app — run scripts/release.sh first" >&2; exit 1; }
@@ -26,14 +29,23 @@ bundle_id="com.toyeshhm.LectureNotes"
 #
 # DO NOT run this during a lecture. The check below cannot tell a recording from
 # an idle window — it only asks the app to quit, which it will.
-if pgrep -f "$target/Contents/MacOS/" >/dev/null 2>&1; then
+running() {
+	local copy
+	for copy in "$target" "${old_copies[@]}"; do
+		pgrep -f "$copy/Contents/MacOS/" >/dev/null 2>&1 && return 0
+	done
+	return 1
+}
+
+if running; then
 	echo "install.sh: quitting the running app"
-	osascript -e 'tell application "Lecture Notes" to quit' >/dev/null 2>&1 || true
+	# By id, which is the one thing every copy under either name shares.
+	osascript -e "tell application id \"$bundle_id\" to quit" >/dev/null 2>&1 || true
 	for _ in 1 2 3 4 5 6 7 8 9 10; do
-		pgrep -f "$target/Contents/MacOS/" >/dev/null 2>&1 || break
+		running || break
 		sleep 1
 	done
-	if pgrep -f "$target/Contents/MacOS/" >/dev/null 2>&1; then
+	if running; then
 		echo "install.sh: it did not quit — close it and try again" >&2
 		exit 1
 	fi
@@ -42,9 +54,11 @@ fi
 # Only ever replaces this app. `rm -rf` on a path assembled from variables is
 # how a typo deletes something else, so the bundle identifier is checked first
 # and anything unrecognised is left alone.
+id_of() {
+	/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$1/Contents/Info.plist" 2>/dev/null || echo ""
+}
 if [ -e "$target" ]; then
-	existing=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" \
-		"$target/Contents/Info.plist" 2>/dev/null || echo "")
+	existing=$(id_of "$target")
 	if [ "$existing" != "$bundle_id" ]; then
 		echo "install.sh: $target is not $bundle_id (found '${existing:-nothing}') — refusing" >&2
 		exit 1
@@ -72,6 +86,17 @@ codesign -d --entitlements - "$target" 2>&1 | grep -q "audio-input" \
 # installed app had no images in it.
 [ -d "$target/Contents/Resources/Scenery" ] \
 	|| { echo "install.sh: installed bundle has no Scenery/" >&2; exit 1; }
+
+# Last, so a failed install still leaves the old app to use.
+for old in "${old_copies[@]}"; do
+	[ -e "$old" ] || continue
+	if [ "$(id_of "$old")" = "$bundle_id" ]; then
+		rm -rf "$old"
+		echo "install.sh: removed the old copy at $old"
+	else
+		echo "install.sh: left $old alone — it is not $bundle_id" >&2
+	fi
+done
 
 version=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$target/Contents/Info.plist")
 echo "installed $version → $target"

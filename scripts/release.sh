@@ -11,10 +11,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 xcodegen generate
-xcodebuild -project LectureNotes.xcodeproj -scheme LectureNotes \
+xcodebuild -project Onote.xcodeproj -scheme Onote \
 	-configuration Release -derivedDataPath .build-xcode -quiet build
 
-app=".build-xcode/Build/Products/Release/LectureNotes.app"
+app=".build-xcode/Build/Products/Release/Onote.app"
 if [ ! -d "$app" ]; then
 	echo "release.sh: no app bundle at $app" >&2
 	exit 1
@@ -41,7 +41,7 @@ fi
 # level, macOS never registered a request, and it never appeared in System
 # Settings › Privacy & Security › Microphone at all. Not "denied": absent.
 codesign --force --options runtime \
-	--entitlements App/Resources/LectureNotes.entitlements \
+	--entitlements App/Resources/Onote.entitlements \
 	--sign - "$app"
 
 # Verified rather than assumed, because both of this script's signing bugs looked
@@ -53,7 +53,7 @@ fi
 codesign --verify --deep --strict "$app"
 
 version=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$app/Contents/Info.plist")
-zip="dist/LectureNotes-$version.zip"
+zip="dist/Onote-$version.zip"
 
 mkdir -p dist
 rm -f "$zip"

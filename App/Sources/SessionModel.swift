@@ -206,7 +206,7 @@ final class SessionModel {
         }
     }
 
-    private static let log = Logger(subsystem: "LectureNotes", category: "session")
+    private static let log = Logger(subsystem: "Onote", category: "session")
 
     // MARK: Inbox
 
@@ -918,7 +918,7 @@ final class SessionModel {
             // LectureSettings rename to dodge a SwiftUI collision walked into a
             // user-facing string. The button beside this message is the actual
             // route, so the sentence only has to say what is wrong.
-            return "Microphone access is off for Lecture Notes."
+            return "Microphone access is off for Onote."
         case .claudeNotFound:
             return "Couldn't find the claude binary. Set its path in Settings."
         case .claudeNotLoggedIn:

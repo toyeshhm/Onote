@@ -148,7 +148,7 @@ public struct Preflight: Sendable {
             // Actually write. A directory can exist, be listable, and still
             // reject a file — a read-only mount, a sync client holding a lock, a
             // folder owned by another user.
-            let probe = courses.appending(path: ".lecture-notes-write-test")
+            let probe = courses.appending(path: ".onote-write-test")
             try Data().write(to: probe)
             try FileManager.default.removeItem(at: probe)
         } catch {

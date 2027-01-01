@@ -146,7 +146,7 @@ public enum InboxWatcher {
     static let readmeText = """
         # Lecture inbox
 
-        Audio dropped in here is transcribed and written up by Lecture Notes,
+        Audio dropped in here is transcribed and written up by Onote,
         then filed under the course it worked out, exactly as if you had
         recorded it in the app. A PDF dropped in here is read and written up
         the same way.

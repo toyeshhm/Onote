@@ -27,7 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let warning = session.quitWarning else { return .terminateNow }
         let alert = NSAlert()
-        alert.messageText = "Quit Lecture Notes?"
+        alert.messageText = "Quit Onote?"
         alert.informativeText = warning
         alert.addButton(withTitle: "Keep Going")
         alert.addButton(withTitle: "Quit")
@@ -37,12 +37,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 @main
-struct LectureNotesApp: App {
+struct OnoteApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
     private var session: SessionModel { delegate.session }
 
     var body: some Scene {
-        Window("Lecture Notes", id: "main") {
+        Window("Onote", id: "main") {
             RootView()
                 .environment(session)
                 .frame(minWidth: 880, minHeight: 560)
@@ -95,7 +95,7 @@ struct LectureNotesApp: App {
                 // `menuBarTitle` is empty except while recording or writing, so
                 // without this the app's primary control announces as its raw
                 // glyph ("leaf", "record circle fill") or as nothing at all.
-                .accessibilityLabel("Lecture Notes, \(session.stateWord)")
+                .accessibilityLabel("Onote, \(session.stateWord)")
         }
         .menuBarExtraStyle(.window)
     }

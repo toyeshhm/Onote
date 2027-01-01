@@ -31,7 +31,7 @@ import urllib.request
 from pathlib import Path
 
 API = "https://commons.wikimedia.org/w/api.php"
-UA = "lecture-notes-app/0.1 (https://github.com/toyeshhm; personal study tool)"
+UA = "Onote/0.1 (https://github.com/toyeshhm; personal study tool)"
 
 OUT = Path(__file__).resolve().parent.parent / "Assets" / "Scenery"
 

@@ -1,11 +1,11 @@
-PROJECT := LectureNotes.xcodeproj
+PROJECT := Onote.xcodeproj
 DERIVED := .build-xcode
 KIT     := Packages/LectureKit
 
 # Schemes rather than targets: xcodebuild refuses `-derivedDataPath` without one
 # of `-scheme`, `-testProductsPath` or `-xctestrun`, so `-target` cannot be used
 # here at all. There are no .xcscheme files on disk — xcodebuild autocreates the
-# three (LectureKit, LectureNotes, Snapshot) from the generated project, which is
+# three (LectureKit, Onote, Snapshot) from the generated project, which is
 # why looking for the files says otherwise and `xcodebuild -list` is the answer.
 XCODEBUILD := xcodebuild -project $(PROJECT) -derivedDataPath $(DERIVED) -quiet
 
@@ -31,13 +31,14 @@ lint:
 
 test:
 	swift test --package-path $(KIT)
+	./scripts/test-install.sh
 
 # The .xcodeproj is generated and untracked, so every Xcode build regenerates it.
 generate:
 	xcodegen generate
 
 app: generate
-	$(XCODEBUILD) -scheme LectureNotes -configuration Debug build
+	$(XCODEBUILD) -scheme Onote -configuration Debug build
 
 release:
 	./scripts/release.sh

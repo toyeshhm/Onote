@@ -204,7 +204,7 @@ struct RecordView: View {
         .buttonStyle(.plain)
         .disabled(session.phase.isBusy)
         // No ⌘R here. The same shortcut is on the File-menu command in
-        // `LectureNotesApp`, which works from every section and from the menu bar
+        // `OnoteApp`, which works from every section and from the menu bar
         // popover; declaring it twice makes which one fires a matter of which
         // view happens to be in the responder chain.
         .accessibilityLabel(buttonTitle)
@@ -519,7 +519,7 @@ struct RecordView: View {
                     .background(Palette.stamp, in: RoundedRectangle(cornerRadius: Spacing.sm))
                     .accessibilityHint("Opens the Microphone list in System Settings")
 
-                Text("Switch Lecture Notes on in the Microphone list, then press record again. macOS only asks once on its own, so this is the only way back.")
+                Text("Switch Onote on in the Microphone list, then press record again. macOS only asks once on its own, so this is the only way back.")
                     .font(Typography.ui)
                     .foregroundStyle(Palette.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)

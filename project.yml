@@ -1,4 +1,4 @@
-name: LectureNotes
+name: Onote
 options:
   bundleIdPrefix: com.toyeshhm
   deploymentTarget:
@@ -16,7 +16,7 @@ packages:
     from: "0.6.0" 
 
 targets:
-  LectureNotes:
+  Onote:
     type: application
     platform: macOS
     sources:
@@ -44,20 +44,20 @@ targets:
         # rather than left to a default: there is no asset catalogue in this
         # project, so nothing would supply one.
         CFBundleIconFile: AppIcon
-        CFBundleName: Lecture Notes
-        CFBundleDisplayName: Lecture Notes
+        CFBundleName: Onote
+        CFBundleDisplayName: Onote
         CFBundleShortVersionString: "0.1"
         CFBundleVersion: "1"
         LSMinimumSystemVersion: "14.0"
         # The app records lectures; without this string macOS kills it on first
         # tap instead of prompting.
         NSMicrophoneUsageDescription: >-
-          Lecture Notes records your lectures so it can transcribe them on this
+          Onote records your lectures so it can transcribe them on this
           Mac. Audio never leaves your machine.
         NSHumanReadableCopyright: MIT
         LSApplicationCategoryType: public.app-category.education
     entitlements:
-      path: App/Resources/LectureNotes.entitlements
+      path: App/Resources/Onote.entitlements
       properties:
         # Sandbox is OFF deliberately. The app spawns the `claude` binary and
         # writes into an Obsidian vault that lives outside any container; both
@@ -67,6 +67,9 @@ targets:
         com.apple.security.device.audio-input: true
     settings:
       base:
+        # The id predates the name. Changing it would reset every setting and
+        # the microphone grant.
+        PRODUCT_BUNDLE_IDENTIFIER: com.toyeshhm.LectureNotes
         SWIFT_VERSION: "6.0"
         SWIFT_STRICT_CONCURRENCY: complete
         MARKETING_VERSION: "0.1"
@@ -75,7 +78,7 @@ targets:
 
   Snapshot:
     # An application, not a tool: a `tool` target has no resource bundle, so
-    # Bundle.main finds no plates and every course renders an empty frame.
+    # Bundle.main finds no scenery and every course renders an empty square.
     # LSUIElement keeps it out of the Dock while it renders.
     type: application
     platform: macOS
@@ -85,7 +88,7 @@ targets:
     sources:
       - path: Tools/Snapshot
       - path: App/Sources
-        excludes: ["LectureNotesApp.swift"]   # @main would collide with the tool's
+        excludes: ["OnoteApp.swift"]   # @main would collide with the tool's
       # A folder reference, and the failure when it is missing is quiet: the hero
       # renders flat black and every course thumbnail is an empty square, which
       # reads as a design decision rather than a build one. It happened — the app
