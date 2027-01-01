@@ -12,7 +12,8 @@ separate open licence is claimed for them.
 Dependencies
 ------------
 
-Onote is built with these. Each keeps its own licence, in its repository.
+Onote is built with these. Each keeps its own licence. The
+released app carries the full texts in Contents/Resources/Licences.
 
   FluidAudio      Apache License 2.0
                   https://github.com/FluidInference/FluidAudio

@@ -20,6 +20,17 @@ if [ ! -d "$app" ]; then
 	exit 1
 fi
 
+# The licences ask that their text travels with the binary. Before signing,
+# because the signature covers everything in Resources.
+licences="$app/Contents/Resources/Licences"
+deps=".build-xcode/SourcePackages/checkouts"
+rm -rf "$licences"
+mkdir -p "$licences/FluidAudio" "$licences/swift-markdown" "$licences/swift-cmark"
+cp LICENSE NOTICE "$licences/"
+cp -R "$deps/FluidAudio/LICENSE" "$deps/FluidAudio/ThirdPartyLicenses" "$licences/FluidAudio/"
+cp "$deps/swift-markdown/LICENSE.txt" "$deps/swift-markdown/NOTICE.txt" "$licences/swift-markdown/"
+cp "$deps/swift-cmark/COPYING" "$licences/swift-cmark/"
+
 # `-` is the ad-hoc identity.
 #
 # --options runtime is not optional here even though project.yml already sets
