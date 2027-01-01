@@ -75,10 +75,16 @@ public actor Transcriber {
         AsrModels.modelsExist(at: AsrModels.defaultCacheDirectory(for: version), version: version)
     }
 
+    /// The one download and load, shared by the warm-up, the first-run sheet and
+    /// the batch pass.
+    public static let models = SharedLoad<AsrModels, DownloadProgress> { report in
+        try await AsrModels.downloadAndLoad(version: version, progressHandler: report)
+    }
+
     /// Downloads on first use.
     public func loadModels() async throws {
         do {
-            let models = try await AsrModels.downloadAndLoad(version: Self.version)
+            let models = try await Self.models.value()
             try await manager.loadModels(models)
         } catch {
             // No transcript can ever arrive now, and `finish()` will not be
@@ -165,14 +171,14 @@ public actor Transcriber {
     /// whole file, so it is more accurate than the streaming text, which had to
     /// commit to each window with only a few seconds of right context.
     public static func transcribeFile(_ url: URL) async throws -> String {
-        let models: AsrModels
+        let loaded: AsrModels
         do {
-            models = try await AsrModels.downloadAndLoad(version: version)
+            loaded = try await models.value()
         } catch {
             throw LectureKitError.modelsUnavailable(error.localizedDescription)
         }
         let manager = AsrManager()
-        try await manager.loadModels(models)
+        try await manager.loadModels(loaded)
         // A fresh decoder state per file; carrying one over would leak the
         // previous lecture's context into the first seconds of this one.
         var state = TdtDecoderState.make(decoderLayers: await manager.decoderLayerCount)

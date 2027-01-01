@@ -127,15 +127,13 @@ final class ModelDownload {
                 // but the first `MLModel` instantiation of an ANE model is its
                 // own multi-second specialisation pass, and that pass is the
                 // other half of what record time otherwise spends.
-                _ = try await AsrModels.downloadAndLoad(
-                    version: Self.version,
-                    progressHandler: { progress in
-                        // Called on whatever queue the downloader is on, and
-                        // each hop is its own task, so two can land out of
-                        // order. `absorb` only moves forward, which is what
-                        // makes that harmless rather than a stutter.
-                        Task { @MainActor in self.absorb(progress) }
-                    })
+                _ = try await Transcriber.models.value(onProgress: { progress in
+                    // Called on whatever queue the downloader is on, and
+                    // each hop is its own task, so two can land out of
+                    // order. `absorb` only moves forward, which is what
+                    // makes that harmless rather than a stutter.
+                    Task { @MainActor in self.absorb(progress) }
+                })
                 try Task.checkCancellation()
                 self.state = Self.settled()
                 await self.refresh()
@@ -155,6 +153,7 @@ final class ModelDownload {
     /// leaves every completed one in the cache.
     func cancel() {
         run?.cancel()
+        Task { await Transcriber.models.cancel() }
     }
 
     /// Re-reads what is actually on disk. Cheap enough to call on appear.
