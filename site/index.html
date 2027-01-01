@@ -3,171 +3,61 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Onote: record a lecture, get study notes in Obsidian</title>
-<meta name="description" content="A free, open source macOS app. It records a lecture, transcribes it locally on the Neural Engine, and files structured study notes into your Obsidian vault under the right course.">
+<title>Onote: record a lecture, get notes filed in Obsidian</title>
+<meta name="description" content="A free, open source Mac app. It records a lecture, transcribes it on your Mac, writes structured notes and files them in your Obsidian vault under the right course.">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0A0F0B">
-<link rel="stylesheet" href="/style.f13e861e48.css">
+<link rel="preload" as="image" href="/assets/clearing.webp">
+<link rel="stylesheet" href="/style.69016aadaf.css">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="canonical" href="https://lecture-notes-mac.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://lecture-notes-mac.vercel.app/">
+<meta property="og:title" content="Onote: record a lecture, get notes filed in Obsidian">
+<meta property="og:description" content="A free, open source Mac app. It records a lecture, transcribes it on your Mac, writes structured notes and files them in your Obsidian vault under the right course.">
+<meta property="og:image" content="https://lecture-notes-mac.vercel.app/assets/social.jpg">
+<meta property="og:image:alt" content="Six course folders standing side by side, one open, under the words Every lecture, filed where it belongs.">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
-
 <a class="skip" href="#main">Skip to the content</a>
-
-<nav class="nav" aria-label="Site">
-  <div class="nav__in">
-    <a class="nav__home" href="/">Onote</a>
-    <div class="nav__links">
-      <a href="/" aria-current="page">Overview</a>
-      <a href="/install">Install</a>
-      <a href="/how-it-works">How it works</a>
-      <a class="nav__go" href="https://github.com/toyeshhm/Onote/releases/tag/v0.1">Download</a>
-    </div>
+<header class="folio" style="--open:2">
+  <div class="front">
+    <nav aria-label="Site"><a class="name" href="/">Onote</a><a href="/install">Install</a><a href="/how-it-works">How it works</a><a href="https://github.com/toyeshhm/Onote">Source</a></nav>
+    <h1>Every lecture, filed where it belongs.</h1>
   </div>
-</nav>
-
-<header class="hero">
-  <img class="hero__scene"
-       src="/assets/scene-clearing.jpg"
-       width="1672" height="941"
-       alt="A rainforest interior at dusk. One shaft of warm light falls through the canopy onto ferns and wet rock; the left of the frame stays in near darkness. The app uses scenes like this one to tell courses apart.">
-  <div class="hero__scrim" aria-hidden="true"></div>
-
-  <div class="hero__body">
-    <p class="hero__name">Onote</p>
-    <h1 class="hero__line">Press record when the lecturer starts talking. The notes are filed in your vault before you get home.</h1>
-    <p class="hero__sub">A Mac app that records a lecture, transcribes it on this machine's Neural Engine, and writes structured study notes into the right course folder of an Obsidian vault you already keep.</p>
-    <p class="hero__actions">
-      <a class="btn btn--go" href="https://github.com/toyeshhm/Onote/releases/tag/v0.1">Download v0.1</a>
-      <a class="btn btn--quiet" href="https://github.com/toyeshhm/Onote">Read the source</a>
-    </p>
-    <p class="hero__meta">Apple silicon <span aria-hidden="true">·</span> macOS 14 or later <span aria-hidden="true">·</span> MIT, free <span aria-hidden="true">·</span> needs a paid Claude subscription</p>
-  </div>
+  <section class="leaf" style="--img:url(/assets/hollow.webp);--at:60%"><button aria-expanded="false"><span class="code">M 408D</span><span class="topic">Integration by parts</span></button><div class="note"><h2>M 408D</h2><p class="t">Integration by parts</p><ul><li>Pick u by what gets simpler when you differentiate it.</li><li>For eˣ sin x, do it twice and solve for the integral.</li></ul></div></section>
+  <section class="leaf" style="--img:url(/assets/falls.webp);--at:62%"><button aria-expanded="false"><span class="code">PHY 303K</span><span class="topic">Work and energy</span></button><div class="note"><h2>PHY 303K</h2><p class="t">Work and energy</p><ul><li>Net work equals the change in kinetic energy.</li><li>The normal force does no work on a block sliding down a fixed ramp.</li></ul></div></section>
+  <section class="leaf open" style="--img:url(/assets/clearing.webp);--at:58%"><button aria-expanded="true"><span class="code">CS 314H</span><span class="topic">Tree deletion</span></button><div class="note"><h2>CS 314H</h2><p class="lead">Record the lecture. Onote works out the course, writes the notes and files them in your Obsidian vault.</p><p class="get"><a class="btn" href="/install">Download for Mac</a><span>Free. Uses your Claude plan.</span></p></div></section>
+  <section class="leaf" style="--img:url(/assets/pool.webp);--at:70%"><button aria-expanded="false"><span class="code">CH 301</span><span class="topic">Buffers</span></button><div class="note"><h2>CH 301</h2><p class="t">Buffers</p><ul><li>A weak acid and its conjugate base, in similar amounts.</li><li>pH equals pKa when the two are equal.</li></ul></div></section>
+  <section class="leaf" style="--img:url(/assets/pines.webp);--at:66%"><button aria-expanded="false"><span class="code">HIS 315L</span><span class="topic">The Dust Bowl</span></button><div class="note"><h2>HIS 315L</h2><p class="t">The Dust Bowl</p><ul><li>Drought met soil that deep ploughing had stripped of grass.</li><li>Black Sunday was 14 April 1935.</li></ul></div></section>
+  <section class="leaf" style="--img:url(/assets/ferns.webp);--at:52%"><button aria-expanded="false"><span class="code">BIO 311C</span><span class="topic">Membrane transport</span></button><div class="note"><h2>BIO 311C</h2><p class="t">Membrane transport</p><ul><li>Facilitated diffusion needs a protein but no energy.</li><li>The sodium-potassium pump moves three out and two in.</li></ul></div></section>
 </header>
-
-
-
-<main id="main" class="page">
-<section class="reveal" aria-labelledby="file">
-    <h2 id="file">What you actually end up with</h2>
-    <p>Not a transcript, and not a screen inside another app you now have to check. A markdown file in the vault you already keep, which Obsidian reads as an ordinary note. This is the real output for a lecture on binary search trees, trimmed in the middle where the notes run long.</p>
-
-    <figure class="file">
-      <figcaption class="file__path">~/Vault/00 - Courses/CS 314H/Lectures/2026-07-30 — Binary Search Tree Deletion.md</figcaption>
-      <div class="file__sheet">
-<pre class="file__src"><code><span class="c">---</span>
-<span class="k">title:</span> "Binary Search Tree Deletion"
-<span class="k">course:</span> CS 314H
-<span class="k">date:</span> 2026-07-30
-<span class="k">type:</span> lecture
-<span class="k">duration_min:</span> 74
-<span class="k">status:</span> complete
-<span class="k">detected_course:</span> CS 314H
-<span class="k">detection_confidence:</span> high
-<span class="k">tags:</span>
-  - lecture
-  - cs-314h
-<span class="c">---</span></code></pre>
-
-        <div class="file__body">
-          <h3 class="file__h1">Binary Search Tree Deletion</h3>
-          <p class="file__meta"><b>CS 314H</b> · 2026-07-30</p>
-
-          <h4>Deletion, three cases</h4>
-          <ul>
-            <li><b>Leaf.</b> Remove it and null the parent's pointer.</li>
-            <li><b>One child.</b> Splice the child into its place.</li>
-            <li><b>Two children.</b> Copy the in-order successor's key into the node, then delete the successor instead. It has at most one child by construction, so case three reduces to case one or two.</li>
-          </ul>
-
-          <div class="file__callout">
-            <p class="file__callout-h"><span class="file__dot" aria-hidden="true"></span>Likely on exam</p>
-            <p>"The deletion case comes up on the final almost every year."</p>
-          </div>
-
-          <p class="file__cut">Sections, code blocks and the full transcript continue below in the real file.</p>
-        </div>
-      </div>
-    </figure>
-
-    <p class="note">The frontmatter is what Obsidian shows as properties, so the notes sort and filter by course and date without you tagging anything. The callout is there because the lecturer said it out loud; marking what was flagged as examinable is the one editorial judgement the app makes.</p>
-  </section>
-<section class="reveal" aria-labelledby="does">
-    <h2 id="does">What it does</h2>
-
-    <p><b>Audio goes to disk as it arrives.</b> Not buffered in memory and written at the end. If the app crashes, or the battery goes, you lose the transcript and you still have the recording.</p>
-
-    <p><b>Transcription runs here.</b> Parakeet TDT v3 through CoreML, on the Neural Engine. No audio ever leaves the machine. To be exact about what that does and does not mean: the recording stays put, but the <i>text</i> of the transcript is sent to Claude, because that is what the notes get written from.</p>
-
-    <p><b>Notes arrive during the lecture, not only after it.</b> Every few minutes Claude writes an interim set from what has been said so far, so a lecture that ends badly, or a laptop that dies at minute fifty, still produced something worth reading.</p>
-
-    <p><b>When you stop, it starts over properly.</b> The whole recording is transcribed again in a single pass, which is noticeably more accurate than the streaming text, and the note is written from that. The interim notes were the insurance policy; this is the real one.</p>
-
-    <p><b>It works out which course this was.</b> Detection reads the transcript, matches it against the course folders already in your vault and against a roster if you keep one, and returns a course and a topic. When it is not confident it files under <code>_Unsorted</code> and says so in the note. It does not guess. A misfiled note quietly corrupts your revision material three months later, which is a worse outcome than an unfiled one sitting where you can see it.</p>
-
-    <p><b>A second copy, if you want one.</b> Configure a mirror vault and every lecture is written into both, from the same source, in one pass. Nothing is ever synced from a copy.</p>
-
-    <p><b>The output is plain Obsidian markdown.</b> YAML frontmatter with course, date, duration and status. Headings, lists, callouts. Anything the lecturer flagged as examinable comes back as an <code>&gt; [!important]</code> callout, so the thing they said would be on the final is the thing you see first at 11pm. The library is read straight off the vault every time, with no index and no cache, so if you rename or move a note in Obsidian the app agrees with you on the next scan.</p>
-  </section>
-<section class="shots" aria-labelledby="looks">
-    <h2 id="looks" class="shots__head">What it looks like</h2>
-
-    <figure class="shot shot--sq reveal">
-      <img src="assets/app-record.jpg" width="1800" height="1800" loading="lazy" decoding="async"
-           alt="The recording screen. A dark scene photograph across the top with the word RECORDING beside an amber dot, the lecture title Binary Search Tree Deletion, a running clock reading 12:23 and a Stop and Write button. Below it, the live transcript in grey and the interim notes in white, ending in an amber callout marked Likely on exam.">
-      <figcaption>Recording. It is the same screen before and during, because the moment those two states would swap is the moment a lecture is starting, and swapping the pane out then is how you lose your place. The transcript appears as each phrase is confirmed. The notes underneath are rewritten every few minutes.</figcaption>
-    </figure>
-
-    <figure class="shot shot--reader reveal">
-      <img src="assets/app-reader.jpg" width="1598" height="1800" loading="lazy" decoding="async"
-           alt="A finished note open in the reader: the title Binary Search Tree Deletion, a section on the three deletion cases as a bulleted list, an amber-marked callout quoting the lecturer saying the deletion case comes up on the final almost every year, and the full transcript below.">
-      <figcaption>The note, read back. Charter at 17pt on a fixed 68 character measure, whatever the window is doing, because widening a paragraph to fill a monitor is how a long read stops being one. The callout is a thing the lecturer said would be on the exam, quoted rather than paraphrased.</figcaption>
-    </figure>
-
-    <figure class="shot shot--lib reveal">
-      <img src="assets/app-library.jpg" width="1453" height="1800" loading="lazy" decoding="async"
-           alt="The library. Three bordered panels stacked down the page, headed CS 314H, M 340L and Unsorted, each with its own dark forest photograph and a list of dated lectures beneath. One row reads Red-Black Trees, unfinished, the recording ended before the notes were written.">
-      <figcaption>A term of lectures. Courses are told apart by their scene rather than by a colour, which still works at a glance when there are nine of them. The hatch marks at the left of each row encode how fast the lecturer was talking, so a dense derivation and a slow proof look different before you read the title.</figcaption>
-    </figure>
-
-    <figure class="shot shot--first reveal">
-      <img src="assets/app-firstrun.jpg" width="1440" height="1800" loading="lazy" decoding="async"
-           alt="The first run check, headed What a recording needs. Five rows: This Mac ready, Microphone warning, Claude CLI blocking with the commands claude and slash login shown in a box, Transcription models warning with a Download the models button, and Vault ready.">
-      <figcaption>First run checks everything that has to be true before a recording can turn into a note, while there is still time to fix it. Each failure carries the button or the exact command that fixes it. Only one of them actually blocks, and it is the Claude login, every time.</figcaption>
-    </figure>
-
-    <figure class="shot shot--set reveal">
-      <img src="assets/app-settings.jpg" width="977" height="1800" loading="lazy" decoding="async"
-           alt="Settings, a tall single column: vault path and courses and lectures folder names with a worked example of the resulting path, a course list, mirrors, three model pickers for the live, final and detection passes, and recording options for the live pass interval and minimum words.">
-      <figcaption>Settings. Vault, folder names, courses, mirrors, and which model does which of the three passes. Choosing a smaller model for the live pass, or raising the interval between live passes, is the lever if you are watching your usage limit.</figcaption>
-    </figure>
-  </section>
-
-  <section class="reveal" aria-labelledby="need">
-    <h2 id="need">What you need before it will work</h2>
-    <p>Three of these are the sort of thing that turns a first launch into twenty minutes of confusion, so they are worth reading in full before you download rather than after.</p>
-    <ul class="need">
-      <li><b>An Apple silicon Mac on macOS 14 or later.</b> Transcription runs on the Neural Engine; there is no Intel build.</li>
-      <li><b>The <code>claude</code> CLI, logged in to a paid subscription.</b> The notes are written by a model and spend that subscription. Without it you get a recording and a transcript and nothing else.</li>
-      <li><b>About 600 MB downloaded on first launch.</b> The speech models are fetched once. Do it at home, not in a lecture theatre.</li>
-      <li><b>A minute of patience with Gatekeeper.</b> The app is not notarized, so macOS refuses the first launch and you have to allow it by hand.</li>
-    </ul>
-    <p><a class="more" href="/install">How to get past each of these &rsaquo;</a></p>
-  </section>
-
-<section class="close reveal" aria-labelledby="end">
-    <h2 id="end" class="visually-hidden">Download</h2>
-    <p class="close__line">Free, MIT licensed, and the whole thing is on GitHub.</p>
-    <p class="hero__actions">
-      <a class="btn btn--go" href="https://github.com/toyeshhm/Onote/releases/tag/v0.1">Download v0.1</a>
-      <a class="btn btn--quiet" href="https://github.com/toyeshhm/Onote">Read the source</a>
-    </p>
-  </section>
+<main id="main">
+<section class="lecture" aria-label="What happens to one lecture">
+  <div class="stage">
+    <div class="says"><h2 class="on">It listens.</h2><h2>Then it listens again.</h2><h2>It writes the note.</h2><h2>And files it.</h2></div>
+    <div class="intake"><div class="tape"><canvas aria-hidden="true"></canvas><p><span class="dot"></span><time>00:00</time></p></div>
+    <p class="heard">so deleting a node, three cases. if it's a leaf just drop it. one child, <del>slice</del><ins>splice</ins> the child up into its place. two children is the fun one. you find the <del>in order success her</del><ins>in-order successor</ins>, copy its key in, then delete <em>that</em> node instead. and it has at most one child, so you're back in an easy case. this comes up on the final almost every year.</p></div>
+    <p class="lands">Courses / <b>CS 314H</b> / Lectures / 2026-09-02 — Binary Search Tree Deletion.md</p>
+    <div class="place"><article class="sheet"><div class="full"><p class="path">CS 314H / Lectures</p><h3>Binary Search Tree Deletion</h3><p class="line"><b>Leaf.</b> Remove it and null the parent's pointer.</p><p class="line"><b>One child.</b> Splice the child into its place.</p><p class="line"><b>Two children.</b> Copy in the in-order successor's key, then delete the successor. It has at most one child.</p><p class="line exam"><b>Likely on exam</b>“This comes up on the final almost every year.”</p></div></article></div>
+    <ul class="spines" aria-hidden="true"><li style="--img:url(/assets/hollow.webp);--at:60%">M 408D</li><li style="--img:url(/assets/falls.webp);--at:62%">PHY 303K</li><li class="home" style="--img:url(/assets/clearing.webp);--at:58%">CS 314H</li><li style="--img:url(/assets/pool.webp);--at:70%">CH 301</li><li style="--img:url(/assets/pines.webp);--at:66%">HIS 315L</li><li style="--img:url(/assets/ferns.webp);--at:52%">BIO 311C</li></ul>
+  </div>
+</section>
+<section class="app">
+  <div class="shot live"><div><h2>Notes before class is over.</h2><p>The transcript appears as the lecturer talks. Every few minutes Claude rewrites the notes underneath, so a dead battery at minute fifty still leaves you something to read.</p></div><img src="/assets/app-record.webp" width="1800" height="1640" loading="lazy" alt="Onote recording a lecture on binary search tree deletion, with the live transcript above and the notes so far below"></div>
+  <div class="shot read"><img src="/assets/app-reader.webp" width="1776" height="1640" loading="lazy" alt="A finished note in Onote, with a callout quoting what the lecturer said would be on the final"><div><h2>If they said it's on the exam, it's marked.</h2><p>Onote quotes the line and sets it apart, so you find it first at 11pm. The full transcript sits under the notes for when you need to check.</p></div></div>
+  <div class="shot term"><div><h2>A whole term, straight from your vault.</h2><p>There is no database. The library reads your Markdown files each time, so a note you rename in Obsidian is renamed here too. A lecture it can't place goes to Unsorted and says so.</p></div><img src="/assets/app-library.webp" width="1776" height="2200" loading="lazy" alt="The Onote library, with lectures filed in folders for CH 301, CS 314H, HIS 315L and M 408D"></div>
+</section>
+<section class="private"><h2>The recording never leaves your Mac.</h2><p>Speech is turned into text on the Neural Engine. That text goes to Claude, because Claude writes the notes. Ask before you record: some schools need permission, and some say no.</p></section>
+<section class="needs"><h2>Before you press record</h2><dl>
+  <div><dt>A Mac with Apple silicon</dt><dd>M1 or later, on macOS 14 or later.</dd></div>
+  <div><dt>Claude Code, signed in</dt><dd>It writes the notes and uses your Claude plan. Without it you get the recording and transcript only.</dd></div>
+  <div><dt>An Obsidian vault</dt><dd>Any folder works. The notes are plain Markdown.</dd></div>
+  <div><dt>500 MB, once</dt><dd>The speech models download on first launch. Do it at home.</dd></div></dl></section>
+<section class="end"><h2>Your next lecture is the test.</h2><p class="get"><a class="btn" href="/install">Download for Mac</a><a href="https://github.com/toyeshhm/Onote">Read the source</a></p></section>
 </main>
-</main>
-
-<footer class="page foot">
-  <p>Built by <a href="https://github.com/toyeshhm">toyeshhm</a>. Transcription by <a href="https://github.com/FluidInference/FluidAudio">FluidAudio</a> (Apache 2.0), markdown by <a href="https://github.com/swiftlang/swift-markdown">swift-markdown</a>. The scenery was generated with ChatGPT to this project's brief, so it is not under an open licence and a fork does not inherit one; the code is MIT and does.</p>
-</footer>
-
+<footer><p>Built by <a href="https://github.com/toyeshhm">Toyeshh Medikonda</a>. MIT licensed, on <a href="https://github.com/toyeshhm/Onote">GitHub</a>.</p><p>Transcription by <a href="https://github.com/FluidInference/FluidAudio">FluidAudio</a>, Markdown by <a href="https://github.com/swiftlang/swift-markdown">swift-markdown</a>. The forest scenes were generated with ChatGPT and aren't covered by the MIT licence.</p></footer>
+<script type="module" src="/onote.js"></script>
 </body>
 </html>
