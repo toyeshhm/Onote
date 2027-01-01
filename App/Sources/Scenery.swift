@@ -43,9 +43,6 @@ enum Scenery {
             image: Image(nsImage: bitmap))
     }
 
-    /// Deterministic per course, so a course keeps its scene forever. FNV-1a for
-    /// the same reason `PlateAssignment` uses it: Swift's `Hasher` is seeded per
-    /// process and would deal a new scene on every launch.
     /// Hash of a course code, used as the *starting* point for assignment.
     ///
     /// FNV-1a written out rather than Swift's `Hasher`, which is seeded per
