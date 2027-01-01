@@ -91,7 +91,9 @@ public struct Preflight: Sendable {
     /// that is present but signed out fails at the last step of a lecture, which
     /// is the most expensive moment for it to fail.
     public static func claudeCheck(settings: Settings) async -> Check {
-        guard let path = settings.claudePath ?? ClaudeRunner.locate() else {
+        var located = settings.claudePath
+        if located == nil { located = await ClaudeRunner.find() }
+        guard let path = located else {
             return Check(
                 id: "claude", title: "Claude CLI", state: .fail,
                 detail: "Not found. Install it, or set its path in Settings.")

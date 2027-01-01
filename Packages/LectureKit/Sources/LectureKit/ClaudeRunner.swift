@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// Headless calls to the `claude` CLI.
 ///
@@ -16,17 +17,81 @@ public struct ClaudeRunner: Sendable {
 
     /// Where the CLI installs itself, in the order the installers prefer.
     ///
-    /// A GUI app has no shell `PATH` to search, so the list is hard-coded.
+    /// A GUI app has no shell `PATH` to search, so the list is hard-coded. What
+    /// it misses, such as an nvm install, ``find()`` asks a login shell for, and
+    /// that answer is remembered here.
     public static func locate() -> URL? {
-        let candidates = [
-            NSHomeDirectory() + "/.local/bin/claude",
-            "/opt/homebrew/bin/claude",
-            "/usr/local/bin/claude",
-            "/usr/bin/claude",
-        ]
+        locate(home: URL.homeDirectory, systemDirectories: systemDirectories)
+            ?? fromShell.withLock { $0 }
+    }
+
+    /// ``locate()``, then the login shell. Starting a shell takes long enough
+    /// that it stays off the synchronous path a view body can reach.
+    public static func find() async -> URL? {
+        if let known = locate() { return known }
+        let shell = ProcessInfo.processInfo.environment["SHELL"] ?? "/bin/zsh"
+        let found = await askShell(
+            URL(fileURLWithPath: shell),
+            environment: [
+                "HOME": NSHomeDirectory(), "USER": NSUserName(), "LOGNAME": NSUserName(),
+            ])
+        fromShell.withLock { $0 = found }
+        return found
+    }
+
+    private static let systemDirectories = ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"]
+    private static let fromShell = OSAllocatedUnfairLock<URL?>(initialState: nil)
+
+    static func locate(home: URL, systemDirectories: [String]) -> URL? {
+        let underHome = { (relative: String) in home.appending(path: relative).path }
+        let candidates =
+            [underHome(".local/bin/claude")]
+            + systemDirectories.map { $0 + "/claude" }
+            + [".claude/local/claude", ".npm-global/bin/claude", ".volta/bin/claude",
+               ".bun/bin/claude"].map(underHome)
         return candidates
             .first { FileManager.default.isExecutableFile(atPath: $0) }
             .map { URL(fileURLWithPath: $0) }
+    }
+
+    /// `command -v claude` in a login shell that is also interactive, because
+    /// nvm adds itself in the file only interactive shells read.
+    static func askShell(
+        _ shell: URL, environment: [String: String], timeout: TimeInterval = 10
+    ) async -> URL? {
+        // A file, not a pipe: anything a startup file leaves running would hold
+        // a pipe open and keep the read waiting for good.
+        let output = URL.temporaryDirectory.appending(path: "onote-shell-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: output) }
+        guard FileManager.default.createFile(atPath: output.path, contents: nil),
+              let handle = try? FileHandle(forWritingTo: output)
+        else { return nil }
+        defer { try? handle.close() }
+
+        let process = Process()
+        process.executableURL = shell
+        process.arguments = ["-ilc", "command -v claude"]
+        process.environment = environment
+        process.standardInput = FileHandle.nullDevice
+        process.standardOutput = handle
+        process.standardError = FileHandle.nullDevice
+        guard (try? process.run()) != nil else { return nil }
+
+        let deadline = Date().addingTimeInterval(timeout)
+        while process.isRunning {
+            if Date() >= deadline || Task.isCancelled {
+                // An interactive shell ignores SIGTERM.
+                kill(process.processIdentifier, SIGKILL)
+                return nil
+            }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+
+        // Startup files print too, and an alias is not a path.
+        return (try? String(contentsOf: output, encoding: .utf8))?
+            .split(separator: "\n")
+            .last { $0.hasPrefix("/") && FileManager.default.isExecutableFile(atPath: String($0)) }
+            .map { URL(fileURLWithPath: String($0)) }
     }
 
     /// The environment the spawned process needs to authenticate.
@@ -43,8 +108,10 @@ public struct ClaudeRunner: Sendable {
         [
             "HOME": NSHomeDirectory(),
             // The binary's own directory is included because the CLI shells out
-            // to siblings shipped beside it.
-            "PATH": binary.deletingLastPathComponent().path + ":/usr/bin:/bin:/usr/sbin:/sbin",
+            // to siblings shipped beside it. Homebrew and /usr/local follow because
+            // an npm install is a script that has to find `node`.
+            "PATH": binary.deletingLastPathComponent().path
+                + ":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
             "USER": NSUserName(),
             "LOGNAME": NSUserName(),
         ]
@@ -57,7 +124,9 @@ public struct ClaudeRunner: Sendable {
         model: String,
         timeout: TimeInterval = 240
     ) async throws -> String {
-        guard let binary = claudePath else { throw LectureKitError.claudeNotFound }
+        var located = claudePath
+        if located == nil { located = await Self.find() }
+        guard let binary = located else { throw LectureKitError.claudeNotFound }
 
         let process = Process()
         process.executableURL = binary
