@@ -49,7 +49,19 @@ final class SessionModel {
     private var transcriber: Transcriber?
     private var note = LectureNote(date: LectureNote.day(), course: unsortedFolder)
     private var tasks: [Task<Void, Never>] = []
-    private var workDirectory: URL?
+    /// The lecture on the microphone, or being finished, and this process's hold
+    /// on it. Nil once it is filed or has been left for a retry.
+    private var recording: Recording?
+    private var claim: RecordingClaim?
+    /// Why the audio stopped reaching the disk, shown over everything else.
+    private var captureFailure: String?
+    private let store: RecordingStore
+
+    /// Recordings that never became a finished note, and why, when known.
+    private(set) var unfinished: [Recording] = []
+    private(set) var unfinishedWhy: [Recording.ID: String] = [:]
+    /// The leftover recording being written up now.
+    private(set) var recovering: Recording.ID?
     /// The models, loading or loaded. See `warmUp()`.
     private var warm: Task<Transcriber, Error>?
 
@@ -88,7 +100,8 @@ final class SessionModel {
         ClaudeRunner(claudePath: settings.claudePath ?? ClaudeRunner.locate())
     }
 
-    init(settings: LectureSettings? = nil) {
+    init(settings: LectureSettings? = nil, store: RecordingStore = .standard) {
+        self.store = store
         self.settings = settings ?? SettingsStore.load()
     }
 
@@ -186,6 +199,8 @@ final class SessionModel {
                 // pressed minutes later — and then it surfaces as a generic
                 // failure with no hint that it happened at launch.
                 Self.log.error("warm-up failed: \(error.localizedDescription, privacy: .public)")
+                // Forgotten, so the next press of record loads again.
+                warm = nil
                 throw error
             }
         }
@@ -517,7 +532,9 @@ final class SessionModel {
             return false
         }
         Self.log.info("filed under \(note.course, privacy: .public)")
-        statusLine = "Wrote up \(note.topic)"
+        statusLine = markdown == nil
+            ? "Filed the transcript of \(note.topic), but Claude couldn't write the notes."
+            : "Wrote up \(note.topic)"
         return true
     }
 
@@ -547,11 +564,6 @@ final class SessionModel {
                     throw LectureKitError.microphoneDenied
                 }
 
-                let work = URL.temporaryDirectory
-                    .appending(path: "lecture-notes-\(UUID().uuidString)", directoryHint: .isDirectory)
-                try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
-                workDirectory = work
-
                 warmUp()
                 // Usually already finished, because launch started it. When it
                 // has not, the status says what is being waited on rather than
@@ -568,10 +580,13 @@ final class SessionModel {
                 self.transcriber = transcriber
 
                 statusLine = "Opening the microphone…"
+                let (recording, claim) = try store.create()
+                self.recording = recording
+                self.claim = claim
                 let cap = AudioCapture()
                 // Feed is nonisolated and synchronous so it is safe to call
                 // straight from the capture tap without hopping actors.
-                try await cap.start(writingTo: work.appending(path: "capture.wav")) { buffer in
+                try await cap.start(writingTo: recording.audio) { buffer in
                     transcriber.feed(buffer)
                 }
                 capture = cap
@@ -581,7 +596,10 @@ final class SessionModel {
                 awake = ProcessInfo.processInfo.beginActivity(
                     options: [.idleSystemSleepDisabled, .idleDisplaySleepDisabled, .userInitiated],
                     reason: "Recording a lecture")
+                note.avoidOtherNotes(in: settings)
+                topic = note.topic
                 notePath = try? writer.save(&note, settings: settings)
+                keepNote()
                 observe(capture: cap, transcriber: transcriber)
             } catch {
                 fail(error)
@@ -606,34 +624,101 @@ final class SessionModel {
                 ProcessInfo.processInfo.endActivity(awake)
                 self.awake = nil
             }
-            let wav = await capture?.stop()
+            _ = await capture?.stop()
             _ = try? await transcriber?.finish()
             capture = nil
             transcriber = nil
 
-            // The streaming text drives the live view only. The kept transcript
-            // comes from a batch pass over the finished file: it is complete and
-            // measurably more accurate than the incremental text.
-            if let wav, let complete = try? await Transcriber.transcribeFile(wav) {
-                note.transcript = complete
-                transcript = complete
+            if let recording {
+                statusLine = "Writing notes with \(settings.finalModel)…"
+                // The streaming text drove the live view; the finisher's batch
+                // pass over the file is what is kept.
+                let result = await finisher.finish(recording, note: note, settings: settings)
+                note = result.note
+                transcript = note.transcript
+                course = note.course
+                topic = note.topic
+                notePath = result.path
+                statusLine = outcome(of: result, for: recording)
             }
-            note.duration = elapsed
-
-            await detectCourse(force: true)
-            await writeFinalNotes()
-
-            if settings.keepAudio, let wav, let dest = notePath {
-                try? FileManager.default.moveItem(
-                    at: wav, to: dest.deletingPathExtension().appendingPathExtension("wav"))
-            }
-            if let work = workDirectory { try? FileManager.default.removeItem(at: work) }
-            workDirectory = nil
+            recording = nil
+            claim = nil
+            refreshUnfinished()
 
             phase = .idle
-            statusLine = "Saved"
             warmUp()
         }
+    }
+
+    // MARK: Unfinished recordings
+
+    private var finisher: LectureFinisher {
+        LectureFinisher(store: store, claude: claude)
+    }
+
+    var quitWarning: String? {
+        QuitWarning.message(
+            recording: phase == .recording,
+            writing: phase == .finishing || recovering != nil)
+    }
+
+    /// Called once at launch: finish whatever a crash, a quit or a failed pass
+    /// left behind.
+    func recover() async {
+        refreshUnfinished()
+        for recording in unfinished {
+            await writeUp(recording)
+        }
+    }
+
+    func refreshUnfinished() {
+        unfinished = store.pending()
+    }
+
+    /// One at a time: recovery at launch and the retry button share this.
+    func writeUp(_ recording: Recording) async {
+        guard recovering == nil, let claim = store.claim(recording) else { return }
+        recovering = recording.id
+        unfinishedWhy[recording.id] = nil
+        let result = await finisher.finish(
+            recording, note: store.note(for: recording), settings: settings)
+        withExtendedLifetime(claim) {}
+        recovering = nil
+        let line = outcome(of: result, for: recording)
+        // A lecture in progress owns the status line.
+        if phase == .idle { statusLine = line }
+        refreshUnfinished()
+    }
+
+    /// To the Trash, so a change of mind is possible.
+    func discard(_ recording: Recording) {
+        guard recovering != recording.id else { return }
+        do {
+            try store.trash(recording)
+        } catch {
+            unfinishedWhy[recording.id] = "Couldn't move it to the Trash: \(error.localizedDescription)"
+        }
+        refreshUnfinished()
+    }
+
+    private func outcome(of result: LectureFinisher.Result, for recording: Recording) -> String {
+        guard let failure = result.failure else {
+            unfinishedWhy[recording.id] = nil
+            return "Saved"
+        }
+        func text(_ error: any Error) -> String {
+            (error as? LectureKitError).map(Self.describe) ?? error.localizedDescription
+        }
+        let why = switch failure {
+        case .transcription(let error): "Transcription failed. \(text(error))"
+        case .noSpeech: "No speech was found in the recording."
+        case .notes(let error): "Final notes failed. \(text(error))"
+        case .vault(let error): "Couldn't write the note into your vault. \(text(error))"
+        case .audioMove(let error): "Notes saved, but the audio couldn't be moved. \(text(error))"
+        }
+        Self.log.error("not finished: \(why, privacy: .public)")
+        unfinishedWhy[recording.id] = why
+        return "\(why) The recording is kept."
     }
 
     // MARK: Pipeline
@@ -644,6 +729,10 @@ final class SessionModel {
                 guard let self, !Task.isCancelled else { return }
                 self.level = value
                 self.elapsed = await capture.capturedDuration
+                if self.captureFailure == nil, let why = await capture.writeFailure {
+                    self.captureFailure = "The recording is no longer being saved. Free some disk space. (\(why))"
+                    self.statusLine = self.captureFailure ?? why
+                }
             }
         })
 
@@ -655,7 +744,8 @@ final class SessionModel {
                 self.lastConfirmedAt = Date()
                 self.transcript = text
                 self.note.transcript = text
-                await self.detectCourse(force: false)
+                self.keepNote()
+                await self.detectCourse()
                 await self.livePassIfDue()
             }
         })
@@ -687,27 +777,29 @@ final class SessionModel {
                 guard let self, !Task.isCancelled, self.phase == .recording else { return }
                 let quiet = Date().timeIntervalSince(self.lastConfirmedAt)
                 guard quiet >= Self.stallWarningAfter else {
-                    self.statusLine = self.liveFailure ?? "Recording"
+                    self.statusLine = self.captureFailure ?? self.liveFailure ?? "Recording"
                     continue
                 }
-                self.statusLine =
+                self.statusLine = self.captureFailure ??
                     "No confirmed speech for \(Int(quiet / 60)) min — check the microphone"
             }
         })
     }
 
     /// Runs once, as soon as there is enough speech to judge the subject.
-    private func detectCourse(force: Bool) async {
-        guard !hasDetected || force else { return }
+    private func detectCourse() async {
+        guard !hasDetected else { return }
         let words = note.transcript.split(whereSeparator: \.isWhitespace).count
-        guard force || words >= 120 else { return }
+        guard words >= 120 else { return }
         hasDetected = true
+        let current = recording
 
         let candidates = CourseDetector.candidates(in: settings.coursesDir)
         let guess = await CourseDetector(claude: claude)
             .detect(text: note.transcript, candidates: candidates, model: settings.detectModel,
                     material: .lecture)
-        guard let guess else { return }
+        // An answer that lands after stop would overwrite the finished note.
+        guard let guess, isStillRecording(into: current) else { return }
 
         // A pinned course still uses detection for the topic: skipping it left
         // every pinned note called "Lecture", so two in one day collided.
@@ -717,9 +809,10 @@ final class SessionModel {
             note.detectedCourse = guess.course
             note.detectionConfidence = guess.confidence
         }
+        note.avoidOtherNotes(in: settings)
         course = note.course
         topic = note.topic
-        notePath = writer.saveAll(&note, settings: settings).first
+        saveLiveNote()
     }
 
     private func livePassIfDue() async {
@@ -741,11 +834,13 @@ final class SessionModel {
 
         let seen = liveNotes
         let prompt = NoteWriterPrompts.summariseChunk(newText: chunk.text, notesSoFar: seen)
+        let current = recording
         let markdown: String
         do {
             markdown = try await claude.run(
                 prompt: prompt, system: Prompts.live, model: settings.liveModel)
         } catch {
+            guard isStillRecording(into: current) else { return }
             // A swallowed failure here is how the live pass hid for a whole term:
             // the recording looks healthy, the transcript keeps scrolling, and no
             // notes ever appear. Give the text back and say so.
@@ -757,21 +852,30 @@ final class SessionModel {
             return
         }
 
+        guard isStillRecording(into: current) else { return }
         liveFailure = nil
         note.addSection(fixCallouts(markdown))
         liveNotes = note.liveNotes
-        notePath = writer.saveAll(&note, settings: settings).first
+        saveLiveNote()
     }
 
-    private func writeFinalNotes() async {
-        guard !note.transcript.split(whereSeparator: \.isWhitespace).isEmpty else { return }
-        statusLine = "Writing notes with \(settings.finalModel)…"
-        let prompt = NoteWriterPrompts.finalNotes(transcript: note.transcript, course: note.course)
-        if let markdown = try? await claude.run(
-            prompt: prompt, system: Prompts.final, model: settings.finalModel, timeout: 600) {
-            note.finalNotes = repairNote(markdown)
-        }
+    private func isStillRecording(into current: Recording?) -> Bool {
+        phase == .recording && recording == current
+    }
+
+    private func saveLiveNote() {
         notePath = writer.saveAll(&note, settings: settings).first
+        keepNote()
+    }
+
+    /// Beside the audio, after every vault write: this is what a crash leaves.
+    private func keepNote() {
+        guard let recording else { return }
+        do {
+            try store.save(note, for: recording)
+        } catch {
+            Self.log.error("could not keep the note: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     // MARK: Helpers
@@ -788,6 +892,7 @@ final class SessionModel {
         hasDetected = false
         liveCursor = LiveCursor()
         liveFailure = nil
+        captureFailure = nil
         lastLivePass = Date()
         lastConfirmedAt = Date()
     }
@@ -797,6 +902,10 @@ final class SessionModel {
             ProcessInfo.processInfo.endActivity(awake)
             self.awake = nil
         }
+        // Nothing was captured, so there is nothing to recover.
+        if let recording { try? store.discard(recording) }
+        recording = nil
+        claim = nil
         let message = (error as? LectureKitError).map(Self.describe) ?? error.localizedDescription
         phase = .failed(message)
         statusLine = message

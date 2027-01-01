@@ -6,9 +6,33 @@ import SwiftUI
 /// Two surfaces, one state object. The menu bar exists because starting a
 /// recording has to be one click while you are sitting down as class begins —
 /// hunting for a window is exactly when you miss the first minute.
+/// Owns the one session, so that it can be asked about before the app quits.
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    let session = SessionModel()
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        // Here rather than in a view: the snapshot tool mounts the views, and
+        // must never pick up a real recording.
+        Task { await session.recover() }
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let warning = session.quitWarning else { return .terminateNow }
+        let alert = NSAlert()
+        alert.messageText = "Quit Lecture Notes?"
+        alert.informativeText = warning
+        alert.addButton(withTitle: "Keep Going")
+        alert.addButton(withTitle: "Quit")
+        NSApp.activate()
+        return alert.runModal() == .alertSecondButtonReturn ? .terminateNow : .terminateCancel
+    }
+}
+
 @main
 struct LectureNotesApp: App {
-    @State private var session = SessionModel()
+    @NSApplicationDelegateAdaptor private var delegate: AppDelegate
+    private var session: SessionModel { delegate.session }
 
     var body: some Scene {
         Window("Lecture Notes", id: "main") {

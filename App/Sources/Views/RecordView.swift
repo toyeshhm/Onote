@@ -225,6 +225,7 @@ struct RecordView: View {
     @ViewBuilder private func content(for phase: SessionModel.Phase) -> some View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
             inbox
+            if phase == .idle { unfinished }
             switch phase {
             case .idle where session.transcript.isEmpty:
                 readyNotes
@@ -243,6 +244,43 @@ struct RecordView: View {
         }
         .frame(maxWidth: Spacing.sheetMax, alignment: .leading)
         .padding(Spacing.xl)
+    }
+
+    /// Lectures still waiting for their notes. The only copy of each is here, so
+    /// they stay on screen until they are written up or thrown away by hand.
+    @ViewBuilder private var unfinished: some View {
+        if !session.unfinished.isEmpty {
+            VStack(alignment: .leading, spacing: Spacing.md) {
+                sectionRule("Not written up yet")
+                ForEach(session.unfinished) { recording in
+                    VStack(alignment: .leading, spacing: Spacing.sm) {
+                        Text("Recorded \(recording.started.formatted(date: .abbreviated, time: .shortened))")
+                            .font(Typography.bodyText)
+                            .foregroundStyle(Palette.ink)
+                        if let why = session.unfinishedWhy[recording.id] {
+                            Text(why)
+                                .font(Typography.ui)
+                                .foregroundStyle(Palette.inkSoft)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        HStack(spacing: Spacing.lg) {
+                            if session.recovering == recording.id {
+                                Text("Writing up…")
+                                    .font(Typography.ui)
+                                    .foregroundStyle(Palette.inkSoft)
+                            } else {
+                                quietAction("Try again") {
+                                    Task { await session.writeUp(recording) }
+                                }
+                                .disabled(session.recovering != nil)
+                                quietAction("Move to Trash") { session.discard(recording) }
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(.bottom, Spacing.lg)
+        }
     }
 
     /// Files that arrived from somewhere else and are being written up.
