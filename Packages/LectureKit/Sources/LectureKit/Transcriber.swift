@@ -45,7 +45,8 @@ public actor Transcriber {
     private var pump: Task<Void, Never>?
     private var intake: Task<Void, Never>?
 
-    /// Confirmed transcript segments, in order. Never volatile text.
+    /// The whole confirmed transcript so far, re-yielded each time it grows.
+    /// Cumulative, not the latest window: never volatile text.
     public nonisolated let confirmedText: AsyncStream<String>
     private nonisolated let confirmed: AsyncStream<String>.Continuation
 
@@ -108,9 +109,19 @@ public actor Transcriber {
         }
 
         let confirmed = self.confirmed
+        let manager = self.manager
         pump = Task {
+            // `update.text` is the *current window* only -- roughly eleven
+            // seconds of speech -- while the manager keeps the running
+            // confirmed transcript itself. Yielding the update's own text made
+            // every consumer's `transcript = text` a replacement rather than a
+            // growth, so the live view held one sentence and the live pass, which
+            // subtracts a running total from it, went permanently negative and
+            // never fired again. Yield what the manager has accumulated.
             for await update in updates where update.isConfirmed {
-                confirmed.yield(update.text)
+                let full = await manager.confirmedTranscript
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                if !full.isEmpty { confirmed.yield(full) }
             }
         }
 

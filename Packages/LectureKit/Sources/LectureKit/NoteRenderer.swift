@@ -16,7 +16,8 @@ public enum Prompts {
         Extend the notes with the new material. Rules:
         - Output ONLY markdown notes. No preamble, no "here are the notes", no closing remarks.
         - Do NOT restate or rewrite the existing notes; output only what is new.
-        - Use `- ` bullets. Bold key terms on first use: **term**.
+        - Use `- ` bullets, one idea each, about 20 words at most. Anything longer is two \
+        bullets or a parent with sub-bullets nested under it. Bold key terms on first use: **term**.
         - Write maths as LaTeX in $...$ or $$...$$.
         - The transcript is ASR output and contains errors. Silently fix obvious \
         mishearings from context (e.g. "v due" -> "v du", "LIAT" -> "LIATE").
@@ -39,12 +40,16 @@ public enum Prompts {
         callout must begin with `> `, including the body line under the header.
 
         `## Summary`
-        2-4 sentences of what was covered and why it matters.
+        3-5 bullets of what was covered and why it matters. One point per bullet.
 
         `## Notes`
         The substance, under `### ` topic headings that follow the lecture's real structure. \
-        Bullets, not prose paragraphs. Nest sub-bullets for detail. Bold each key term on first \
-        use. Use numbered lists for anything sequential (algorithms, procedures, proofs). Use a \
+        Bullets, not prose paragraphs -- and a bullet is not a paragraph with a dash on the \
+        front. ONE idea per bullet, at most about 20 words, so it can be taken in at a glance. \
+        A bullet needing more than that is two bullets, or a short parent with the detail \
+        nested under it -- split it, never let it run on. Nest freely: depth is what makes \
+        notes skimmable. Bold each key term on first use. Use numbered lists for anything \
+        sequential (algorithms, procedures, proofs). Use a \
         markdown table when comparing three or more things across the same dimensions. Put \
         worked examples in ```code fences``` when they are code, or in $$display maths$$ when \
         they are derivations. Where the thing being \
@@ -108,12 +113,16 @@ public enum Prompts {
         callout must begin with `> `, including the body line under the header.
 
         `## Summary`
-        2-4 sentences of what it covers and why it matters.
+        3-5 bullets of what it covers and why it matters. One point per bullet.
 
         `## Notes`
         The substance, under `### ` topic headings that follow the material's real structure. \
-        Bullets, not prose paragraphs. Nest sub-bullets for detail. Bold each key term on first \
-        use. Use numbered lists for anything sequential (algorithms, procedures, proofs). Use a \
+        Bullets, not prose paragraphs -- and a bullet is not a paragraph with a dash on the \
+        front. ONE idea per bullet, at most about 20 words, so it can be taken in at a glance. \
+        A bullet needing more than that is two bullets, or a short parent with the detail \
+        nested under it -- split it, never let it run on. Nest freely: depth is what makes \
+        notes skimmable. Bold each key term on first use. Use numbered lists for anything \
+        sequential (algorithms, procedures, proofs). Use a \
         markdown table when comparing three or more things across the same dimensions. Put \
         worked examples in ```code fences``` when they are code, or in $$display maths$$ when \
         they are derivations. Where the thing being \

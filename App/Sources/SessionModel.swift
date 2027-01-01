@@ -66,9 +66,15 @@ final class SessionModel {
     private var awake: NSObjectProtocol?
     private var lastLivePass = Date.distantPast
     private var hasDetected = false
-    /// Transcript words already sent to a live pass, so the next one can tell how
-    /// much is genuinely new.
-    private var wordsSummarised = 0
+    /// How much of the transcript has already been sent to a live pass, in
+    /// characters. The confirmed transcript only ever grows by appending, so a
+    /// prefix length is enough to recover the part that is genuinely new — and
+    /// each pass then sends that part alone rather than re-sending the whole
+    /// lecture under a prompt that calls it "the new chunk".
+    private var summarisedChars = 0
+    /// Why the last live pass failed, kept so the stall watcher's fifteen-second
+    /// tick does not overwrite it with "Recording" before it has been read.
+    private var liveFailure: String?
     /// When a confirmed transcript update last arrived. See `watchForStall`.
     private var lastConfirmedAt = Date()
 
@@ -686,7 +692,7 @@ final class SessionModel {
                 guard let self, !Task.isCancelled, self.phase == .recording else { return }
                 let quiet = Date().timeIntervalSince(self.lastConfirmedAt)
                 guard quiet >= Self.stallWarningAfter else {
-                    self.statusLine = "Recording"
+                    self.statusLine = self.liveFailure ?? "Recording"
                     continue
                 }
                 self.statusLine =
@@ -733,16 +739,34 @@ final class SessionModel {
         // saying nothing, which then has to be read around for the rest of the
         // lecture. Below the floor the pass is deferred, not skipped: the timer
         // does not restart, so it fires as soon as enough has been said.
-        let newWords = note.transcript.split(whereSeparator: \.isWhitespace).count - wordsSummarised
-        guard newWords >= settings.minWordsPerPass else { return }
+        let full = note.transcript
+        let alreadySent = summarisedChars
+        let newText = String(full.dropFirst(alreadySent))
+        guard newText.split(whereSeparator: \.isWhitespace).count >= settings.minWordsPerPass
+        else { return }
         lastLivePass = Date()
-        wordsSummarised += newWords
+        summarisedChars = full.count
 
         let seen = liveNotes
-        let prompt = NoteWriterPrompts.summariseChunk(newText: note.transcript, notesSoFar: seen)
-        guard let markdown = try? await claude.run(
-            prompt: prompt, system: Prompts.live, model: settings.liveModel) else { return }
+        let prompt = NoteWriterPrompts.summariseChunk(newText: newText, notesSoFar: seen)
+        let markdown: String
+        do {
+            markdown = try await claude.run(
+                prompt: prompt, system: Prompts.live, model: settings.liveModel)
+        } catch {
+            // A swallowed failure here is how the live pass hid for a whole term:
+            // the recording looks healthy, the transcript keeps scrolling, and no
+            // notes ever appear. Give the text back so the next pass carries it
+            // rather than losing that stretch of the lecture, and say so.
+            summarisedChars = alreadySent
+            let why = "Interim notes failed — "
+                + ((error as? LectureKitError).map(Self.describe) ?? error.localizedDescription)
+            liveFailure = why
+            statusLine = why
+            return
+        }
 
+        liveFailure = nil
         note.addSection(fixCallouts(markdown))
         liveNotes = note.liveNotes
         notePath = writer.saveAll(&note, settings: settings).first
@@ -771,7 +795,8 @@ final class SessionModel {
         topic = note.topic
         notePath = nil
         hasDetected = false
-        wordsSummarised = 0
+        summarisedChars = 0
+        liveFailure = nil
         lastLivePass = Date()
         lastConfirmedAt = Date()
     }

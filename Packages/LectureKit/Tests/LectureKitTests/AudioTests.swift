@@ -252,3 +252,56 @@ func streamingConfirmsRealSpeech() async throws {
     let confirmed = await firstConfirmed.value
     #expect(confirmed?.isEmpty == false)
 }
+
+/// `confirmedText` yields the whole transcript so far, not the latest window.
+///
+/// The contract every consumer relies on: `SessionModel` assigns the yielded
+/// string over `transcript` rather than appending to it, and the live pass
+/// subtracts a running total from its length to find what is new. Yielding
+/// `update.text` — one eleven-second window — satisfied neither. The live view
+/// held a single sentence, and the live pass's delta went negative on the second
+/// window and stayed there, so no interim notes were ever written for a whole
+/// term of lectures. A per-window yield passes
+/// `streamingConfirmsRealSpeech` above, which is why this exists separately.
+@Test(.enabled(if: Transcriber.modelsAreCached), .timeLimit(.minutes(3)))
+func streamedTranscriptAccumulates() async throws {
+    let url = scratchURL()
+    defer { try? FileManager.default.removeItem(at: url) }
+
+    // Long enough to clear `minContextForConfirmation` and then confirm again:
+    // one confirmation cannot tell a growing transcript from a replaced one.
+    try speak(
+        String(
+            repeating: "A vector in R three is an ordered triple of real numbers. ",
+            count: 12),
+        to: url)
+
+    let transcriber = Transcriber()
+    try await transcriber.loadModels()
+    try await transcriber.start()
+
+    let collected: Task<[String], Never> = Task {
+        var seen: [String] = []
+        for await text in transcriber.confirmedText { seen.append(text) }
+        return seen
+    }
+
+    let file = try AVAudioFile(forReading: url)
+    let format = file.processingFormat
+    while file.framePosition < file.length {
+        let buffer = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4_096))
+        try file.read(into: buffer)
+        guard buffer.frameLength > 0 else { break }
+        transcriber.feed(buffer)
+    }
+
+    _ = try await transcriber.finish()
+    let yields = await collected.value
+
+    try #require(yields.count >= 2, "needs two confirmations to tell growth from replacement")
+    for (earlier, later) in zip(yields, yields.dropFirst()) {
+        #expect(later.count >= earlier.count)
+        #expect(later.hasPrefix(earlier))
+    }
+    #expect(yields.last!.count > yields.first!.count)
+}
