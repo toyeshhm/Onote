@@ -242,7 +242,7 @@ final class SessionModel {
             // altogether if "From your phone" is off. It gets its own pass.
             guard !automatic else { return }
         }
-        let run = Task { await runInbox(settledFor: settledFor) }
+        let run = Task { await runInbox(settledFor: settledFor, automatic: automatic) }
         inboxRun = run
         await run.value
         // Only if it is still ours. A manual caller that joined this run starts
@@ -255,13 +255,17 @@ final class SessionModel {
 
     private var inboxRun: Task<Void, Never>?
 
-    private func runInbox(settledFor: TimeInterval) async {
+    /// Files that failed since launch. Each try is a paid model call, so passes the
+    /// app starts on its own leave them alone.
+    private var inboxFailed: Set<URL> = []
+
+    private func runInbox(settledFor: TimeInterval, automatic: Bool) async {
         let inbox = settings.inboxDirectory
         try? InboxWatcher.prepare(inbox)
 
         let waiting = await Task.detached {
             InboxWatcher.pending(in: inbox, settledFor: settledFor)
-        }.value
+        }.value.filter { !automatic || !inboxFailed.contains($0.url) }
         inboxPending = waiting.count
         guard !waiting.isEmpty else { return }
         Self.log.info("inbox: \(waiting.count) recording(s) waiting")
@@ -432,6 +436,7 @@ final class SessionModel {
         }
 
         let filed = await writeUp(extracted, dated: day, duration: duration(of: item))
+        if filed { inboxFailed.remove(item.url) } else { inboxFailed.insert(item.url) }
         if !filed, let home = archived {
             // The note never reached the vault — a full disk, a permissions
             // change, a vault on a volume that is no longer mounted. Archiving
@@ -499,7 +504,7 @@ final class SessionModel {
             }
         }
 
-        let markdown: String?
+        var markdown: String?
         if isReading {
             markdown = try? await claude.run(
                 prompt: NoteWriterPrompts.readingNotes(
@@ -511,6 +516,7 @@ final class SessionModel {
                     transcript: extracted.text, course: note.course),
                 system: Prompts.final, model: settings.finalModel, timeout: 600)
         }
+        if markdown?.isBlank == true { markdown = nil }
         if let markdown {
             note.finalNotes = repairNote(markdown)
         } else if isReading {
@@ -525,6 +531,7 @@ final class SessionModel {
             return false
         }
 
+        note.avoidOtherNotes(in: settings)
         let written = writer.saveAll(&note, settings: settings)
         guard !written.isEmpty else {
             Self.log.error("could not file \(note.topic, privacy: .public)")
@@ -665,7 +672,8 @@ final class SessionModel {
     var quitWarning: String? {
         QuitWarning.message(
             recording: phase == .recording,
-            writing: phase == .finishing || recovering != nil)
+            writing: phase == .finishing || recovering != nil,
+            inbox: inboxWorking != nil)
     }
 
     /// Called once at launch: finish whatever a crash, a quit or a failed pass
@@ -683,12 +691,15 @@ final class SessionModel {
 
     /// One at a time: recovery at launch and the retry button share this.
     func writeUp(_ recording: Recording) async {
-        guard recovering == nil, let claim = store.claim(recording) else { return }
+        guard recovering == nil else { return }
+        var claim = store.claim(recording)
+        guard claim != nil else { return }
         recovering = recording.id
         unfinishedWhy[recording.id] = nil
         let result = await finisher.finish(
             recording, note: store.note(for: recording), settings: settings)
-        withExtendedLifetime(claim) {}
+        // Released first: a claimed recording is not listed as unfinished.
+        claim = nil
         recovering = nil
         let line = outcome(of: result, for: recording)
         // A lecture in progress owns the status line.
@@ -738,7 +749,7 @@ final class SessionModel {
                 self.level = value
                 self.elapsed = await capture.capturedDuration
                 if self.captureFailure == nil, let why = await capture.writeFailure {
-                    self.captureFailure = "The recording is no longer being saved. Free some disk space. (\(why))"
+                    self.captureFailure = "The recording has stopped: \(why). Stop, then record again to keep going."
                     self.statusLine = self.captureFailure ?? why
                     // Now, not only at stop: a crash in between must not forget it.
                     self.markAudioLoss()
@@ -782,9 +793,18 @@ final class SessionModel {
     /// warns and does not stop anything.
     private func watchForStall() {
         tasks.append(Task { [weak self] in
+            var heard: TimeInterval = -1
+            var silentChecks = 0
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(15))
                 guard let self, !Task.isCancelled, self.phase == .recording else { return }
+                // Silence still records. No new audio at all means the engine stopped,
+                // as it does when the lid closes.
+                let saved = await self.capture?.capturedDuration ?? 0
+                silentChecks = saved == heard ? silentChecks + 1 : 0
+                heard = saved
+                if silentChecks == 1 { await self.capture?.resume() }
+                if silentChecks == 2 { await self.capture?.fail("no sound is arriving") }
                 let quiet = Date().timeIntervalSince(self.lastConfirmedAt)
                 guard quiet >= Self.stallWarningAfter else {
                     self.statusLine = self.captureFailure ?? self.liveFailure ?? "Recording"

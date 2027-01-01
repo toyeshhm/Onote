@@ -22,6 +22,7 @@ public actor AudioCapture {
     private let engine = AVAudioEngine()
     private var writer: AudioFileWriter?
     private var running = false
+    private var configurationObserver: (any NSObjectProtocol)?
 
     /// RMS of each captured buffer, 0 (silence) to 1 (full scale).
     public nonisolated let levelStream: AsyncStream<Float>
@@ -100,6 +101,11 @@ public actor AudioCapture {
             }
             self.writer = writer
             running = true
+            configurationObserver = NotificationCenter.default.addObserver(
+                forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil
+            ) { [weak self] _ in
+                Task { await self?.resume() }
+            }
         } catch {
             // Nothing will ever be captured, so release the meter. An AsyncStream
             // whose continuation is merely dropped never terminates: a `for await`
@@ -110,6 +116,29 @@ public actor AudioCapture {
         }
     }
 
+    /// Start the engine again after something stopped it, or say the recording has
+    /// ended.
+    ///
+    /// Connecting AirPods or unplugging a microphone makes AVAudioEngine stop
+    /// itself without an error: the tap goes quiet and the file just ends there.
+    public func resume() {
+        guard running, let writer else { return }
+        // The hardware's format. The tap and the file keep the one they started with.
+        let now = engine.inputNode.inputFormat(forBus: 0)
+        if now.sampleRate == writer.format.sampleRate, now.channelCount == writer.format.channelCount {
+            engine.prepare()
+            if (try? engine.start()) != nil { return }
+        }
+        fail("the microphone changed")
+    }
+
+    /// Mark the recording as cut short, and wake the meter: it is what notices.
+    public func fail(_ why: String) {
+        guard running, let writer else { return }
+        writer.fail(why)
+        levels.yield(0)
+    }
+
     /// Stop capturing and close the file. Nil if nothing was being recorded.
     public func stop() -> URL? {
         // Before the guard, and unconditionally: the guard is also the path taken
@@ -117,6 +146,8 @@ public actor AudioCapture {
         // by then would otherwise never be released.
         levels.finish()
         guard running, let writer else { return nil }
+        if let configurationObserver { NotificationCenter.default.removeObserver(configurationObserver) }
+        configurationObserver = nil
         // Tap first: the engine can deliver one more buffer while stopping, and a
         // late write to a closed file must be dropped by the writer, not reach
         // AVAudioFile.
@@ -151,7 +182,7 @@ public final class AudioFileWriter: @unchecked Sendable {
 
     public let url: URL
     private let lock = NSLock()
-    private let sampleRate: Double
+    let format: AVAudioFormat
     private var file: AVAudioFile?
     private var frames: AVAudioFramePosition = 0
     private var lastFailure: String?
@@ -162,7 +193,7 @@ public final class AudioFileWriter: @unchecked Sendable {
     /// Swift, when the buffer format differs from the file's processing format.
     public init(url: URL, format: AVAudioFormat) throws {
         self.url = url
-        self.sampleRate = format.sampleRate
+        self.format = format
         let settings: [String: Any] = [
             AVFormatIDKey: kAudioFormatLinearPCM,
             AVSampleRateKey: format.sampleRate,
@@ -186,6 +217,7 @@ public final class AudioFileWriter: @unchecked Sendable {
         defer { lock.unlock() }
         guard let file else { return }
         guard buffer.format == file.processingFormat else {
+            lastFailure = "the microphone changed"
             Self.log.error("dropping buffer: format \(buffer.format) is not the file's")
             return
         }
@@ -209,6 +241,12 @@ public final class AudioFileWriter: @unchecked Sendable {
         return url
     }
 
+    func fail(_ why: String) {
+        lock.lock()
+        defer { lock.unlock() }
+        if lastFailure == nil { lastFailure = why }
+    }
+
     /// Why audio stopped reaching the disk, or nil while it still is.
     public var failure: String? {
         lock.lock()
@@ -219,6 +257,6 @@ public final class AudioFileWriter: @unchecked Sendable {
     public var duration: TimeInterval {
         lock.lock()
         defer { lock.unlock() }
-        return sampleRate > 0 ? Double(frames) / sampleRate : 0
+        return format.sampleRate > 0 ? Double(frames) / format.sampleRate : 0
     }
 }

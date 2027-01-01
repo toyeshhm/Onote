@@ -113,6 +113,8 @@ private func scratchURL(_ ext: String = "wav") -> URL {
     let writer = try AudioFileWriter(url: url, format: format)
     writer.write(try constantBuffer(0.5, frames: 1_024, format: other))
     #expect(writer.duration == 0)
+    // Losing audio without saying so is how a cut-off lecture gets called saved.
+    #expect(writer.failure == "the microphone changed")
     writer.close()
 }
 

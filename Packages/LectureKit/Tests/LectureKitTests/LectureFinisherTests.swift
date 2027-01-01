@@ -98,6 +98,36 @@ private func contents(_ url: URL?) throws -> String {
         #expect(!bench.audioSurvives(recording))
     }
 
+    @Test func anEmptyReplyIsNotAFinishedNote() async throws {
+        let bench = try Bench()
+        let (recording, claim) = try bench.record()
+
+        let result = await bench.finisher(try bench.claude(#"echo '{"result":" \n"}'"#))
+            .finish(recording, note: bench.store.note(for: recording), settings: bench.settings)
+        _ = claim
+
+        guard case .notes = result.failure else {
+            Issue.record("expected a notes failure, got \(String(describing: result.failure))")
+            return
+        }
+        #expect(bench.audioSurvives(recording))
+    }
+
+    @Test func aNoteInASecondVaultIsNotOverwrittenEither() throws {
+        var bench = try Bench()
+        bench.settings.mirrors = [MirrorTarget(vault: bench.root.appending(path: "second"))]
+        var note = LectureNote(date: "2026-01-02", course: "CS")
+        let theirs = bench.settings.mirrors[0].noteURL(
+            course: note.course, date: note.date, topic: note.topic)
+        try FileManager.default.createDirectory(
+            at: theirs.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try "theirs".write(to: theirs, atomically: true, encoding: .utf8)
+
+        let topic = note.topic
+        note.avoidOtherNotes(in: bench.settings)
+        #expect(note.topic == "\(topic) 2")
+    }
+
     @Test func aFailedTranscriptionKeepsTheRecording() async throws {
         let bench = try Bench()
         let (recording, claim) = try bench.record()
@@ -288,8 +318,9 @@ private func contents(_ url: URL?) throws -> String {
     }
 
     @Test func quittingIsQuestionedOnlyWhileThereIsSomethingToLose() {
-        #expect(QuitWarning.message(recording: false, writing: false) == nil)
-        #expect(QuitWarning.message(recording: true, writing: false)?.contains("recording") == true)
-        #expect(QuitWarning.message(recording: false, writing: true)?.contains("written") == true)
+        #expect(QuitWarning.message(recording: false, writing: false, inbox: false) == nil)
+        #expect(QuitWarning.message(recording: true, writing: false, inbox: true)?.contains("recording") == true)
+        #expect(QuitWarning.message(recording: false, writing: true, inbox: true)?.contains("written") == true)
+        #expect(QuitWarning.message(recording: false, writing: false, inbox: true)?.contains("inbox") == true)
     }
 }

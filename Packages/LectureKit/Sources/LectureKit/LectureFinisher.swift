@@ -70,11 +70,14 @@ public struct LectureFinisher: Sendable {
             }
             await detectCourse(&note, settings: settings)
             do {
-                note.finalNotes = repairNote(
+                let notes = repairNote(
                     try await claude.run(
                         prompt: NoteWriterPrompts.finalNotes(
                             transcript: note.transcript, course: note.course),
                         system: Prompts.final, model: settings.finalModel, timeout: 600))
+                // Taken as finished notes, nothing would cost the recording.
+                guard !notes.isBlank else { throw LectureKitError.claudeFailed("The reply was empty.") }
+                note.finalNotes = notes
             } catch {
                 return stopped(.notes(error), note, recording, settings)
             }
@@ -170,18 +173,24 @@ public struct LectureFinisher: Sendable {
     }
 }
 
+extension String {
+    public var isBlank: Bool { allSatisfy(\.isWhitespace) }
+}
+
 extension LectureNote {
     /// Number the topic if a file this note did not write already has its name:
     /// two lectures on one day with no detected topic would otherwise overwrite
     /// each other.
     public mutating func avoidOtherNotes(in settings: Settings) {
         let base = topic
-        let mine = writtenPaths[settings.targetID]?.standardizedFileURL.path
+        let mine = Set(writtenPaths.values.map(\.standardizedFileURL.path))
         var suffix = 2
         while true {
-            let url = settings.noteURL(course: course, date: date, topic: topic)
-                .standardizedFileURL.path
-            guard url != mine, FileManager.default.fileExists(atPath: url) else { return }
+            let places = [settings.noteURL(course: course, date: date, topic: topic)]
+                + settings.mirrors.map { $0.noteURL(course: course, date: date, topic: topic) }
+            guard places.map(\.standardizedFileURL.path).contains(where: {
+                !mine.contains($0) && FileManager.default.fileExists(atPath: $0)
+            }) else { return }
             topic = "\(base) \(suffix)"
             suffix += 1
         }
@@ -190,12 +199,15 @@ extension LectureNote {
 
 /// What to ask before quitting, or nil when there is nothing to lose.
 public enum QuitWarning {
-    public static func message(recording: Bool, writing: Bool) -> String? {
+    public static func message(recording: Bool, writing: Bool, inbox: Bool) -> String? {
         if recording {
             return "A lecture is recording. Quitting stops the recording. What has been captured is written up the next time you open the app."
         }
         if writing {
             return "Notes are still being written. The recording is kept, and they are finished the next time you open the app."
+        }
+        if inbox {
+            return "A file from your inbox is still being written up. A recording is tried again the next time you open the app. A PDF has to be added again."
         }
         return nil
     }
