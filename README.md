@@ -12,7 +12,7 @@ Onote is a Mac app that records a lecture, transcribes it on your Mac, writes st
 
 ## What it does
 
-**Listens without uploading.** The transcript comes from Parakeet, running on your Mac's Neural Engine. The audio never leaves the machine. The text of the transcript goes to Claude, because that is what the notes are written from.
+**Listens without uploading.** The transcript comes from Parakeet, running on your Mac's Neural Engine. The app never uploads the audio. If you turn on keeping it, it goes in your vault, and syncs if your vault does. The text of the transcript goes to Claude, because that is what the notes are written from.
 
 **Writes as the lecture goes.** Every few minutes Claude updates the notes, so a battery that dies at minute fifty still leaves you something. A last pass covers the whole transcript.
 
@@ -31,7 +31,7 @@ Onote is a Mac app that records a lecture, transcribes it on your Mac, writes st
 - An Obsidian vault, or any folder. The notes are plain Markdown
 - About 500 MB for the speech model, downloaded once on first launch
 
-The app checks all of this when it opens and tells you how to fix what's missing.
+The app checks all of this the first time it opens and tells you how to fix what's missing.
 
 ## Install
 

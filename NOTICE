@@ -9,6 +9,12 @@ generated with ChatGPT (OpenAI) for this project. Each one's credit is recorded
 in Assets/Scenery/scenery.json. They are not third-party photographs, and no
 separate open licence is claimed for them.
 
+Fonts
+-----
+
+The site serves EB Garamond and Gelasio, both under the SIL Open Font License 1.1.
+The full text is in site/assets/fonts/OFL.txt.
+
 Dependencies
 ------------
 

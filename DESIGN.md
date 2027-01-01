@@ -108,7 +108,8 @@ One folder holding the note, with the transcript underneath. A callout that quot
 ### 5.6 Menu bar panel
 
 240pt wide on a solid `board` ground. It shows one full-width button, always in the
-same place and always bound to Return. The ground is solid because a tint over the
+same place and bound to Return, except while a recording is starting or being
+written up. The ground is solid because a tint over the
 system material turns grey on a Mac in light mode and takes the text with it. The
 menu bar icon is a template image, so macOS colours it.
 

@@ -26,8 +26,8 @@
 <ol class="steps">
 <li><h2>Move it to Applications</h2><p>Unzip the download and drag Onote into Applications. If you have the older LectureNotes app, put it in the Trash first, or both will watch the same inbox folder.</p></li>
 <li><h2>Allow it once</h2><p>Onote isn't notarized, because there is no paid Apple Developer account behind it. macOS will refuse the first launch. Open <b>System Settings, Privacy &amp; Security</b>, scroll to Security and click <b>Open Anyway</b>.</p><p>You can also clear the flag yourself:</p><pre><code>xattr -dr com.apple.quarantine /Applications/Onote.app</code></pre><p>Either way you are trusting this copy. If you'd rather not, build it from source below.</p></li>
-<li><h2>Sign in to Claude Code</h2><p>Claude writes the notes, using the plan you already pay for. Each lecture takes one pass to find the course, a short pass every few minutes, and a full one at the end.</p><pre><code>npm install -g @anthropic-ai/claude-code
-claude        # then type /login</code></pre><p>An API key works too, but it bills per token.</p></li>
+<li><h2>Sign in to Claude Code</h2><p>Claude writes the notes, using the plan you already pay for. Each lecture takes a short pass or two to find the course, another every few minutes, and a full one at the end.</p><pre><code>npm install -g @anthropic-ai/claude-code
+claude        # then type /login</code></pre></li>
 <li><h2>Let the speech models download</h2><p>About 500 MB, once. Campus Wi-Fi ninety seconds before class is the wrong time.</p></li>
 <li><h2>Choose your vault</h2><p>Onote checks everything on first launch and shows the button or command that fixes whatever is missing.</p></li></ol>
 <section><h2>Build it from source</h2><pre><code>git clone https://github.com/toyeshhm/Onote.git
