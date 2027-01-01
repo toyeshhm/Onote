@@ -60,7 +60,7 @@ public enum Palette {
     public static let ink = fixed(0xEC_E8_E0)
 
     /// Body prose, metadata, placeholders. Legal on every plane.
-    /// `oklch(0.745 0.010 88)` — board 8.91, sheet 8.08, wash 7.08.
+    /// board 5.67, sheet 5.14, wash 4.51.
     public static let inkSoft = fixed(0x86_8D_84)
 
     // MARK: Line
@@ -86,17 +86,11 @@ public enum Palette {
 
     // MARK: Light
 
-    /// The warm shaft. The system's only accent, and it means one of two things:
-    /// this is live, or this is the action. Four permitted uses, per `DESIGN.md`
-    /// §2.
+    /// The warm shaft. The system's only accent, and `DESIGN.md` §2 lists the
+    /// four things it may mean.
     ///
     /// `oklch(0.78 0.145 72)` — board 9.33, sheet 8.46, wash 7.42.
     public static let stamp = fixed(0xE8_A8_4A)
-
-    /// Hard-edged shadow under a lifted surface, because the 1.10:1 plane step
-    /// cannot carry the boundary alone. Zero blur: this is a mounted thing with
-    /// an edge, not a floating card with a glow.
-    public static let sheetShadow = fixed(0x00_00_00, alpha: 0.80)
 
     // MARK: Resolution
 
@@ -126,19 +120,16 @@ public enum Palette {
 /// Three families, one job each: engraved, read, typed.
 ///
 /// - **Bluu Next** (display) — Velvetyne Type Foundry, SIL OFL,
-///   <https://velvetyne.fr/fonts/bluu-next>. NOT yet bundled — there is no app
-///   target until Phase 3, so today this always falls back to
-///   Hoefler Text, which ships with macOS and holds the same high-contrast
-///   old-style character.
+///   <https://velvetyne.fr/fonts/bluu-next>. Used when installed; not bundled.
+///   Otherwise Hoefler Text, which ships with macOS and holds the same
+///   high-contrast old-style character.
 /// - **Charter** (body) — Matthew Carter, 1987. Ships with macOS at
 ///   `/System/Library/Fonts/Supplemental/Charter.ttc`, so the reading surface has
 ///   no font-loading risk. Drawn for low-resolution output: sturdy serifs, large
 ///   x-height, minimal stroke contrast.
 /// - **Commit Mono** (mono) — Eigil Nikolajsen, SIL OFL,
-///   <https://commitmono.com>. NOT yet bundled (see above); today this resolves to
-///   Menlo. Herbarium determination slips were typed,
-///   so the mono is the label rather than developer costume. Falls back to Menlo,
-///   then to SF Mono via the system monospaced design.
+///   <https://commitmono.com>. Used when installed; not bundled.
+///   Otherwise Menlo, then SF Mono via the system monospaced design.
 public enum Typography {
 
     // MARK: Families
@@ -325,8 +316,9 @@ public enum Spacing {
 
     public static let plateBorderOuter: CGFloat = 1.5
     public static let plateBorderInner: CGFloat = 0.5
-    public static let plateBorderGap: CGFloat = 6
-    public static let plateCornerTick: CGFloat = 8
+
+    /// Corner radius of a folder: a course, a note, a form.
+    public static let folderRadius: CGFloat = 12
 }
 
 // MARK: - Motion

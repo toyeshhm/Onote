@@ -35,14 +35,14 @@ func render(_ name: String, size: CGSize, _ view: @escaping @autoclosure () -> s
     host.layoutSubtreeIfNeeded()
     // SwiftUI settles layout and async image loads over a run-loop turn or
     // two; rendering immediately catches a half-built hierarchy.
-    RunLoop.main.run(until: Date().addingTimeInterval(0.35))
+    RunLoop.main.run(until: Date().addingTimeInterval(0.9))
     host.layoutSubtreeIfNeeded()
 
     guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else {
         FileHandle.standardError.write(Data("no bitmap for \(name)\n".utf8))
         return
     }
-    rep.size = size
+    rep.size = host.bounds.size
     host.cacheDisplay(in: host.bounds, to: rep)
 
     guard let png = rep.representation(using: .png, properties: [:]) else {
@@ -68,7 +68,7 @@ enum SnapshotFixtures {
     /// Real output from the pipeline, so layout is judged against the text it
     /// will actually hold rather than lorem ipsum.
     static let liveNotes = """
-        ### Deletion — three cases
+        ### The three cases
 
         - **Leaf.** Remove it; null the parent's pointer.
         - **One child.** Splice the child into its place.
@@ -86,7 +86,21 @@ enum SnapshotFixtures {
         almost every year. So a binary search tree is a rooted binary tree where \
         for every node, all keys in the left subtree are less than the node key, \
         and all keys in the right subtree are greater. That invariant is the \
-        whole thing.
+        whole thing. Searching is easy, you compare and go left or right. \
+        Inserting is a search that fails, and you hang the new node where it \
+        failed. Deleting is where people lose points, so let me go slowly. If \
+        the node is a leaf, you remove it and set the parent's pointer to null. \
+        If it has one child, you splice that child into its place, and you \
+        should convince yourself the invariant still holds. Two children is the \
+        interesting one. You cannot just pull the node out, because you would \
+        have two subtrees and one slot. So you find the in-order successor, \
+        which is the smallest key in the right subtree. Go right once, then left \
+        until you run out. Copy that key up into the node, and now delete the \
+        successor instead. Why is that any easier? Because the successor cannot \
+        have a left child. If it did, that child would be smaller, and it would \
+        have been the successor. So the hard case turns into one of the two \
+        easy ones. All of this costs the height of the tree, which is fine when \
+        it is balanced and bad when somebody inserts sorted data.
         """
 
     /// The transcript stretched or trimmed to a given length, for fixtures whose
@@ -100,11 +114,11 @@ enum SnapshotFixtures {
 
 extension LectureKit.Settings {
     static var preview: Self {
-        Settings(vault: URL(fileURLWithPath: "/tmp/preview-vault"), coursesSubdir: "Courses")
+        Settings(vault: URL(fileURLWithPath: "/tmp/onote-preview/Notes"), coursesSubdir: "Courses")
     }
 }
 
-/// Writes a term's worth of lectures to `/tmp/preview-vault` so the library and
+/// Writes a term's worth of lectures to `/tmp/onote-preview/Notes` so the library and
 /// the reader have something to draw.
 ///
 /// The library reads the disk rather than an index, which is the whole point of
@@ -124,12 +138,16 @@ enum PreviewVault {
         // identical swatches and proves nothing. Real lecturers run roughly 100
         // to 160; the spread here is a slow proof against a rapid derivation.
         for (course, topic, date, minutes, wpm) in [
-            ("CS 314H", "Binary Search Tree Deletion", "2026-07-30", 74.0, 138.0),
-            ("CS 314H", "Hash Tables — Collision Resolution", "2026-07-28", 51.0, 155.0),
-            ("CS 314H", "Amortised Analysis", "2026-07-24", 68.0, 96.0),
-            ("M 340L", "Eigenvalues and Diagonalisation", "2026-07-29", 49.0, 112.0),
-            ("M 340L", "Change of Basis", "2026-07-27", 55.0, 124.0),
-            (unsortedFolder, "Great Wall of China Myth", "2026-07-31", 12.0, 168.0),
+            ("CS 314H", "Binary Search Tree Deletion", "2026-11-19", 74.0, 138.0),
+            ("CS 314H", "Hash Tables and Collision Resolution", "2026-11-17", 51.0, 155.0),
+            ("CS 314H", "Amortized Analysis", "2026-11-12", 68.0, 96.0),
+            ("M 408D", "Power Series and Radius of Convergence", "2026-11-18", 49.0, 112.0),
+            ("M 408D", "The Ratio Test", "2026-11-16", 55.0, 124.0),
+            ("PHY 303K", "Conservation of Angular Momentum", "2026-11-18", 72.0, 131.0),
+            ("PHY 303K", "Rolling Without Slipping", "2026-11-13", 70.0, 118.0),
+            ("CH 301", "Molecular Orbital Theory", "2026-11-17", 50.0, 142.0),
+            ("HIS 315L", "The New Deal and Its Critics", "2026-11-19", 73.0, 149.0),
+            (unsortedFolder, "Finals Week Logistics", "2026-11-20", 12.0, 168.0),
         ] {
             var note = LectureNote(
                 date: date, course: course, topic: topic,
@@ -144,7 +162,7 @@ enum PreviewVault {
         // One note left mid-recording: the shape a crashed session leaves behind,
         // and the only way to see the library's unfinished state.
         var crashed = LectureNote(
-            date: "2026-07-22", course: "CS 314H", topic: "Red-Black Trees",
+            date: "2026-11-10", course: "CS 314H", topic: "Red-Black Trees",
             sections: [SnapshotFixtures.liveNotes],
             transcript: SnapshotFixtures.transcript(words: 2400), duration: 2100)
         _ = try? VaultWriter().save(&crashed, settings: settings)
@@ -160,6 +178,9 @@ enum PreviewVault {
 @main
 enum Main {
     static func main() {
+        // Overlay scrollers, or a Mac set to always show them leaves a bare strip.
+        UserDefaults.standard.setVolatileDomain(
+            ["AppleShowScrollBars": "WhenScrolling"], forName: UserDefaults.argumentDomain)
         // A window needs a real NSApplication, but not a visible one.
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
@@ -167,6 +188,7 @@ enum Main {
         MainActor.assumeIsolated {
             print("rendering to \(outputDirectory.path)")
 
+            PreviewVault.populate()
             let idle = SessionModel(settings: .preview)
 
             let recording = SessionModel(settings: .preview)
@@ -174,7 +196,7 @@ enum Main {
                 phase: .recording, elapsed: 743, level: 0.42,
                 course: "CS 314H", topic: "Binary Search Tree Deletion",
                 liveNotes: SnapshotFixtures.liveNotes,
-                transcript: SnapshotFixtures.transcript
+                transcript: SnapshotFixtures.transcript(words: 68)
             )
 
             let failed = SessionModel(settings: .preview)
@@ -198,8 +220,6 @@ enum Main {
 
             render("window-recording", size: CGSize(width: 1120, height: 720),
                    RootView().environment(recording))
-
-            PreviewVault.populate()
 
             render("window-idle", size: CGSize(width: 1120, height: 720),
                    RootView().environment(idle))
@@ -227,9 +247,9 @@ enum Main {
                                + " download and it will otherwise happen when you first press record."),
                        Preflight.Check(
                            id: "vault", title: "Vault", state: .ok,
-                           detail: "/tmp/preview-vault/Courses · 1 mirror"),
+                           detail: "/tmp/onote-preview/Notes/Courses"),
                    ]).environment(idle))
-            render("download", size: CGSize(width: 620, height: 460),
+            render("download", size: CGSize(width: 760, height: 460),
                    ModelDownloadView(
                        download: ModelDownload(
                            state: .running(.downloading(0.42)),

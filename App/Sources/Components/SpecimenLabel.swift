@@ -68,7 +68,6 @@ private struct SpecimenLabelPreview: View {
                     .foregroundStyle(Palette.inkSoft)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .plateFrame()
-                    .background(Palette.sheet)
 
                 SpecimenLabel(
                     title: "Analysis II · 14 March 2026",

@@ -70,7 +70,7 @@ public actor Transcriber {
     }
 
     /// True when the models are already on disk, so the caller can warn about a
-    /// multi-gigabyte download before `loadModels()` blocks on one.
+    /// half-gigabyte download before `loadModels()` blocks on one.
     public static var modelsAreCached: Bool {
         AsrModels.modelsExist(at: AsrModels.defaultCacheDirectory(for: version), version: version)
     }

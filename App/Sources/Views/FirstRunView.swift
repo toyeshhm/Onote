@@ -15,11 +15,9 @@ import SwiftUI
 /// Only `.fail` means a recording produces no note, and the summary line says so
 /// by name rather than by colour.
 ///
-/// **The pigment stays in its box.** `DESIGN.md` §2 gives cinnabar exactly three
-/// jobs — the live recording indicator, the type-specimen mark, and destructive
-/// confirmations. A failing check is none of the three, so state here is carried
-/// by shape (filled disc, hollow ring, cross) and by the word beside it, both of
-/// which survive greyscale and both of which reach the accessibility tree.
+/// State is carried by shape (filled disc, hollow ring, cross) and by the word
+/// beside it, never by `stamp`. Both survive greyscale and both reach the
+/// accessibility tree.
 struct FirstRunView: View {
 
     @Environment(SessionModel.self) private var session
@@ -104,20 +102,12 @@ struct FirstRunView: View {
         // sheet an ideal width to size itself from, and it holds the detail lines
         // inside the 65–75 character band while they wrap.
         .frame(width: Spacing.measure, alignment: .leading)
-        // The sheet fill sits outside the frame, per `PlateFrame`'s contract:
-        // mounted inside it the border band would be board, grain and all.
         .plateFrame(padding: Spacing.xl)
-        .background(Palette.sheet)
         .animation(Motion.mount.animation(reduceMotion: reduceMotion), value: checks)
     }
 
     private var header: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            Text("Determination")
-                .font(Typography.caption.smallCaps())
-                .tracking(Typography.captionTracking)
-                .foregroundStyle(Palette.inkSoft)
-
             Text("What a recording needs")
                 .font(Typography.h2)
                 .tracking(Typography.h2Tracking)
@@ -135,14 +125,14 @@ struct FirstRunView: View {
     private var footer: some View {
         HStack(spacing: Spacing.md) {
             Button("Check again") { Task { await runChecks() } }
-                .buttonStyle(SlipButtonStyle(reduceMotion: reduceMotion))
+                .buttonStyle(FolderButtonStyle(reduceMotion: reduceMotion))
                 .disabled(isChecking)
                 .accessibilityHint("Runs every check again")
 
             Spacer(minLength: Spacing.md)
 
             Button(blocking.isEmpty ? "Continue" : "Continue anyway") { dismiss() }
-            .buttonStyle(SlipButtonStyle(reduceMotion: reduceMotion))
+            .buttonStyle(FolderButtonStyle(reduceMotion: reduceMotion))
             // Return closes the slip only when nothing on it blocks a recording.
             // Bound unconditionally, the one key everyone presses to get past a
             // dialog would skip the failures this screen exists to state.
@@ -173,13 +163,13 @@ struct FirstRunView: View {
                 // the label names where the button actually goes. The check's own
                 // detail line already gives the full path through System Settings.
                 Button("Open the Microphone list") { NSWorkspace.shared.open(pane) }
-                    .buttonStyle(SlipButtonStyle(reduceMotion: reduceMotion))
+                    .buttonStyle(FolderButtonStyle(reduceMotion: reduceMotion))
                     .accessibilityHint("Opens System Settings at Privacy & Security, scrolled to the microphone switches")
             }
 
         case ("vault", .some):
             Button("Change vault…") { chooseVault() }
-                .buttonStyle(SlipButtonStyle(reduceMotion: reduceMotion))
+                .buttonStyle(FolderButtonStyle(reduceMotion: reduceMotion))
                 .accessibilityHint("Picks the folder your notes are filed into")
 
         // The check reports "not found" and "signed out" under one id, and its
@@ -199,13 +189,13 @@ struct FirstRunView: View {
                     step("Inside claude, sign in, then press Check again:", command: "/login")
                 }
                 Button("Locate claude…") { chooseClaude() }
-                    .buttonStyle(SlipButtonStyle(reduceMotion: reduceMotion))
+                    .buttonStyle(FolderButtonStyle(reduceMotion: reduceMotion))
                     .accessibilityHint("Points the app at the claude binary")
             }
 
         case ("models", .fail), ("models", .warn):
             Button("Download the models…") { isDownloadingModels = true }
-                .buttonStyle(SlipButtonStyle(reduceMotion: reduceMotion))
+                .buttonStyle(FolderButtonStyle(reduceMotion: reduceMotion))
                 .accessibilityHint("Fetches the transcription models now instead of mid-lecture")
 
         default:
@@ -234,7 +224,7 @@ struct FirstRunView: View {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(command, forType: .string)
                 }
-                .buttonStyle(SlipButtonStyle(reduceMotion: reduceMotion))
+                .buttonStyle(FolderButtonStyle(reduceMotion: reduceMotion))
                 .accessibilityLabel("Copy \(command)")
             }
         }
@@ -473,34 +463,6 @@ private struct CheckRow<Remedy: View>: View {
 }
 
 // MARK: - Button
-
-/// The slip's control: `wash` inside a 1.5pt `plate` rule, `ui` Charter Bold in
-/// `ink`. Never `.borderedProminent`, which would paint the system accent into a
-/// palette whose only pigment is cinnabar.
-///
-/// `MenuBarView` carries the same style as its own private type. Deliberately not
-/// shared yet: that one is full-width by contract because the popover has exactly
-/// one action, and this one sits inline beside a detail line. The third surface
-/// that needs a button is the one that should hoist a parameterised style into
-/// `Components/`.
-private struct SlipButtonStyle: ButtonStyle {
-    let reduceMotion: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(Typography.uiBold)
-            .foregroundStyle(Palette.ink)
-            .padding(.horizontal, Spacing.md)
-            .padding(.vertical, Spacing.sm)
-            .background(Palette.wash)
-            .overlay(Rectangle().strokeBorder(Palette.plate, lineWidth: Spacing.plateBorderOuter))
-            // 0.55 is the system's one documented opacity floor (the pulse), so
-            // press feedback borrows it rather than inventing a second value.
-            .opacity(configuration.isPressed ? 0.55 : 1)
-            .animation(Motion.tap.animation(reduceMotion: reduceMotion), value: configuration.isPressed)
-    }
-}
-
 
 #if DEBUG
 extension FirstRunView {

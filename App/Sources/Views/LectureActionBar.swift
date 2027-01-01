@@ -107,7 +107,7 @@ struct LectureActionBar: View {
                 .font(Typography.ui)
                 .foregroundStyle(Palette.inkSoft)
         case .ready:
-            // The destructive half. `ink` copy with the cinnabar carried by the
+            // The destructive half. `ink` copy with the `stamp` carried by the
             // stamp glyph alone (DESIGN.md §5.3): the pigment marks the act, it
             // does not colour the sentence describing it.
             HStack(spacing: Spacing.sm) {

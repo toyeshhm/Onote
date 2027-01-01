@@ -129,11 +129,7 @@ struct SettingsView: View {
             importSection
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        // The fill sits outside the frame, per `PlateFrame`'s contract: mounted
-        // inside it, the border band would be board — grain and all — inside the
-        // rule that is meant to close the sheet.
         .plateFrame(padding: Spacing.sheetPadding)
-        .background(Palette.sheet)
         // The only motion on this sheet is a confirmation opening under the
         // control that armed it — `settle`, the same step a row fill uses, and
         // instant under Reduce Motion (§6).
@@ -145,7 +141,7 @@ struct SettingsView: View {
 
     private var destination: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            head("Where notes go")
+            head("Where notes go", first: true)
 
             Row(label: "Vault") {
                 pathControl(url: session.settings.vault, choose: "Choose a vault", named: "Vault") {
@@ -778,18 +774,20 @@ struct SettingsView: View {
     /// A section head is a caption line over a hairline, never a tracked
     /// uppercase eyebrow (§5.1). The rule takes `xl` above and `lg` below,
     /// because a rule reads heavier than the space it occupies (§4).
-    private func head(_ title: String) -> some View {
+    private func head(_ title: String, first: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Rectangle()
-                .fill(Palette.rule)
-                .frame(height: Spacing.hair)
+            if !first {
+                Rectangle()
+                    .fill(Palette.rule)
+                    .frame(height: Spacing.hair)
+            }
             Text(title)
                 .font(Typography.caption.smallCaps())
                 .tracking(Typography.captionTracking)
                 .foregroundStyle(Palette.inkSoft)
-                .padding(.top, Spacing.lg)
+                .padding(.top, first ? 0 : Spacing.lg)
         }
-        .padding(.top, Spacing.xl)
+        .padding(.top, first ? 0 : Spacing.xl)
         .accessibilityAddTraits(.isHeader)
     }
 
@@ -981,20 +979,10 @@ private struct FieldText: View {
             }
             // `.plain` draws no bezel and therefore no focus ring, so a sheet of
             // these gave a keyboard user no way to see which field Tab had
-            // reached. Drawn as the doubled plate rule the rest of the system
-            // uses rather than as a colour change (PRODUCT.md, Accessibility):
-            // `plate` is a legal boundary on `wash` in both appearances, worst
-            // 3.19:1. The gap is `hair` rather than `plateBorderGap`, which at
-            // 6pt is most of a field's height.
+            // reached. `plate` is a legal boundary on `wash` (3.04:1).
             .overlay {
                 if isFocused {
-                    ZStack {
-                        Rectangle()
-                            .strokeBorder(Palette.plate, lineWidth: Spacing.plateBorderOuter)
-                        Rectangle()
-                            .strokeBorder(Palette.rule, lineWidth: Spacing.plateBorderInner)
-                            .padding(Spacing.plateBorderOuter + Spacing.hair)
-                    }
+                    Rectangle().strokeBorder(Palette.plate, lineWidth: Spacing.plateBorderOuter)
                 }
             }
             .frame(maxWidth: width, alignment: .leading)

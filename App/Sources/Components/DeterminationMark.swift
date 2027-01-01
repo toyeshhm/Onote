@@ -64,8 +64,8 @@ struct DeterminationMark: View {
     static func word(for state: Preflight.State?) -> String {
         switch state {
         case .ok: "Ready"
-        case .warn: "Warning"
-        case .fail: "Blocking"
+        case .warn: "Can wait"
+        case .fail: "Needed"
         case nil: "Checking"
         }
     }

@@ -17,13 +17,14 @@ struct RecordView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pulsing = false
     @State private var link = ""
+    @State private var scenes: [String: Backdrop] = [:]
 
     private var isRecording: Bool { session.phase == .recording }
 
     /// The course's own scene while one is known, so the screen looks like the
     /// lecture it is recording rather than like the app.
     private var scene: Backdrop? {
-        isRecording ? Scenery.scene(for: session.course) : Scenery.scene(named: "clearing")
+        (isRecording ? scenes[session.course] : nil) ?? Scenery.scene(named: "clearing")
     }
 
     var body: some View {
@@ -35,6 +36,9 @@ struct RecordView: View {
         }
         .defaultScrollAnchor(.top)
         .background(Palette.board)
+        .task(id: [session.settings.coursesDir.path(percentEncoded: false), session.course]) {
+            scenes = await Scenery.assign(in: session.settings.coursesDir)
+        }
         // Refused rather than accepted-and-ignored, in both directions.
         // Returning true would animate the drag as having worked, and:
         //
@@ -60,6 +64,9 @@ struct RecordView: View {
     private var hero: some View {
         ZStack(alignment: .bottomLeading) {
             HeroBand(scene: scene, height: Spacing.heroHeight)
+                // The recording pulse repeats forever, and a scene that changes
+                // in the same update would fade back and forth with it.
+                .transaction { $0.animation = nil }
             HStack(alignment: .bottom, spacing: Spacing.xl) {
                 titleBlock
                 Spacer(minLength: Spacing.lg)
@@ -463,7 +470,7 @@ struct RecordView: View {
                     .font(Typography.bodyText)
                     .foregroundStyle(Palette.inkSoft)
             } else {
-                Text(session.transcript.suffix(1200))
+                Text(session.transcript.tail(limit: 1200))
                     .font(Typography.bodyText)
                     .foregroundStyle(Palette.inkSoft)
                     .lineSpacing(Typography.bodyLineSpacing(isDark: true))
@@ -472,6 +479,7 @@ struct RecordView: View {
             }
             if !session.liveNotes.isEmpty {
                 sectionRule("Notes so far")
+                    .padding(.top, Spacing.xl)
                 NoteMarkdown(source: session.liveNotes, measure: Spacing.measure)
             }
             if let path = session.notePath {

@@ -83,10 +83,6 @@ struct NoteReaderView: View {
 
     // MARK: Sheet
 
-    /// The sheet fill sits *outside* the plate frame, per ``PlateFrame``'s
-    /// contract, and the frame supplies both the 1.5pt `plate` rule and the
-    /// hard-edged shadow that the dark appearance's 1.13:1 plane step cannot
-    /// carry on its own (§1).
     private var sheet: some View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
             title
@@ -97,7 +93,6 @@ struct NoteReaderView: View {
         // beside the sheet: the hairlines are engraved shading on this plate.
         .padding(.leading, Spacing.gutterWidth)
         .plateFrame(padding: Spacing.sheetPadding)
-        .background(Palette.sheet)
     }
 
     private var title: some View {

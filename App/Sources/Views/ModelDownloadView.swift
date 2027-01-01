@@ -346,7 +346,6 @@ struct ModelDownloadView: View {
             sheet
                 .frame(width: Spacing.measure)
                 .plateFrame(padding: Spacing.sheetPadding)
-                .background(Palette.sheet)
                 .padding(Spacing.plate)
         }
         .task { await download.refresh() }
@@ -516,7 +515,7 @@ struct ModelDownloadView: View {
             switch download.state {
             case .idle:
                 Button("Download now") { download.start() }
-                    .buttonStyle(SheetButtonStyle(reduceMotion: reduceMotion))
+                    .buttonStyle(FolderButtonStyle(reduceMotion: reduceMotion))
                     .keyboardShortcut(.defaultAction)
                 Button("Not now") { dismiss() }
                     .buttonStyle(.plain)
@@ -533,7 +532,7 @@ struct ModelDownloadView: View {
                 // out a 600 MB fetch on hall wifi could not go back and fix their
                 // claude login while it ran.
                 Button("Keep downloading in the background") { dismiss() }
-                    .buttonStyle(SheetButtonStyle(reduceMotion: reduceMotion))
+                    .buttonStyle(FolderButtonStyle(reduceMotion: reduceMotion))
                     .keyboardShortcut(.cancelAction)
                 Button("Cancel download") { download.cancel() }
                     .buttonStyle(.plain)
@@ -542,12 +541,12 @@ struct ModelDownloadView: View {
 
             case .done:
                 Button("Done") { dismiss() }
-                    .buttonStyle(SheetButtonStyle(reduceMotion: reduceMotion))
+                    .buttonStyle(FolderButtonStyle(reduceMotion: reduceMotion))
                     .keyboardShortcut(.defaultAction)
 
             case .failed:
                 Button("Try again") { download.start() }
-                    .buttonStyle(SheetButtonStyle(reduceMotion: reduceMotion))
+                    .buttonStyle(FolderButtonStyle(reduceMotion: reduceMotion))
                     .keyboardShortcut(.defaultAction)
                 Button("Close") { dismiss() }
                     .buttonStyle(.plain)
@@ -631,32 +630,6 @@ private struct HatchBar: View {
 }
 
 // MARK: - Buttons
-
-/// The plate button of the menu bar popover. Duplicated rather than shared
-/// because that one is file-private to `MenuBarView`; if a third site wants it,
-/// it belongs in `App/Sources/Components/` instead of being copied again.
-private struct SheetButtonStyle: ButtonStyle {
-    /// Passed in rather than read from the environment. A `ButtonStyle` is not a
-    /// `View`, so SwiftUI never installs its `DynamicProperty` wrappers in the
-    /// graph and an `@Environment` here reads the default — which is `false`, so
-    /// the press fade ran at full duration under Reduce Motion. `SlipButtonStyle`
-    /// and `MenuBarView`'s `PlateButtonStyle` already take it as a parameter.
-    let reduceMotion: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(Typography.uiBold)
-            .foregroundStyle(Palette.ink)
-            .padding(.horizontal, Spacing.lg)
-            .padding(.vertical, Spacing.sm)
-            .background(Palette.wash)
-            .overlay(Rectangle().strokeBorder(Palette.plate, lineWidth: Spacing.plateBorderOuter))
-            // 0.55 is the system's one documented opacity floor (the pulse), so
-            // press feedback borrows it rather than inventing a second value.
-            .opacity(configuration.isPressed ? 0.55 : 1)
-            .animation(Motion.tap.animation(reduceMotion: reduceMotion), value: configuration.isPressed)
-    }
-}
 
 // MARK: - Previews
 

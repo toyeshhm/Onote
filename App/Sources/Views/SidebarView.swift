@@ -144,7 +144,7 @@ struct SidebarView: View {
         // Scanning touches the disk; off the main actor so a slow or unmounted
         // network volume cannot stall a frame.
         let found = await Task.detached { CourseDetector.candidates(in: directory) }.value
-        scenes = Scenery.assign(courses: Array(found.keys))
+        scenes = Scenery.assign(courses: found.keys)
         courses = found
             .map { Course(code: $0.key, name: $0.value) }
             .sorted { first, second in
@@ -234,6 +234,7 @@ private struct NavRow: View {
                     .frame(width: Spacing.plateBorderOuter)
                     .padding(.vertical, Spacing.xs)
                     .padding(.leading, Spacing.xs)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .animation(Motion.settle.animation(reduceMotion: reduceMotion), value: fill)
@@ -301,6 +302,7 @@ private struct CourseRow: View {
                     .frame(width: Spacing.plateBorderOuter)
                     .padding(.vertical, Spacing.xs)
                     .padding(.leading, Spacing.xs)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .animation(Motion.settle.animation(reduceMotion: reduceMotion), value: fill)
@@ -312,7 +314,7 @@ private struct CourseRow: View {
     }
 
     @ViewBuilder private var thumbnailView: some View {
-        ZStack {
+        ZStack(alignment: .trailing) {
             Palette.wash
             if let scene {
                 scene.image
@@ -324,7 +326,8 @@ private struct CourseRow: View {
                     .opacity(0.9)
             }
         }
-        .frame(width: Self.thumbnail, height: Self.thumbnail)
+        // The scenes are dark on the left and lit on the right.
+        .frame(width: Self.thumbnail, height: Self.thumbnail, alignment: .trailing)
         .clipShape(RoundedRectangle(cornerRadius: Spacing.xs))
         .accessibilityHidden(true)   // the course code carries this
     }

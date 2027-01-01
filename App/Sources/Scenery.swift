@@ -75,12 +75,15 @@ enum Scenery {
     /// That is the right trade: a term's courses are entered once and then stay
     /// put, and two courses wearing the same picture all term is the thing a
     /// student would actually notice.
-    static func assign(courses: [String]) -> [String: Backdrop] {
+    ///
+    /// `_Unsorted` is always counted, and last, so a caller that leaves it out
+    /// still gets the same scene for every real course.
+    static func assign(courses: some Sequence<String>) -> [String: Backdrop] {
         guard !entries.isEmpty else { return [:] }
         var taken = Set<Int>()
         var result: [String: Backdrop] = [:]
 
-        for course in courses.sorted() {
+        for course in Set(courses).subtracting([unsortedFolder]).sorted() + [unsortedFolder] {
             let start = Int(hash(course) % UInt64(entries.count))
             var slot = start
             // Probe forward. After a full lap every slot is taken, and wrapping
@@ -95,21 +98,11 @@ enum Scenery {
         return result
     }
 
-    /// The scene for a single course, when the full set is not to hand.
-    ///
-    /// - Note: this can collide with another course's scene. Use ``assign(courses:)``
-    ///   wherever several courses are on screen together, which is where a
-    ///   collision would be visible.
-    static func scene(for course: String) -> Backdrop? {
-        guard !entries.isEmpty else { return nil }
-        return scene(named: entries[Int(hash(course) % UInt64(entries.count))].slug)
-    }
-
-    /// The nth scene, wrapping. For callers that need distinct scenes for
-    /// adjacent items rather than a stable one per name.
-    static func scene(atOffset offset: Int) -> Backdrop? {
-        guard !entries.isEmpty else { return nil }
-        return scene(named: entries[abs(offset) % entries.count].slug)
+    /// The same assignment for every course in the vault. The sidebar, the
+    /// library and the record screen all use it, so a course wears one picture.
+    static func assign(in directory: URL) async -> [String: Backdrop] {
+        let found = await Task.detached { CourseDetector.candidates(in: directory) }.value
+        return assign(courses: found.keys)
     }
 
     private static let entries: [Entry] = {

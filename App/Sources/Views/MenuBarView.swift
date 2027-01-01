@@ -10,9 +10,8 @@ import SwiftUI
 /// here is read at length, so per `DESIGN.md` §5.6 the popover is board ground
 /// with no sheet, no cards and `rule` hairlines for separation.
 ///
-/// macOS draws the popover as a vibrant system material. We do not fight it:
-/// the board colour goes on as a low-opacity tint so the material and the
-/// system arrow survive.
+/// The ground is solid. A tint over the system material turned mid-grey on a Mac
+/// in light mode and took the secondary text with it.
 struct MenuBarView: View {
 
     /// `DESIGN.md` §5.6: 240pt. There is no popover-width token, so the spec
@@ -20,10 +19,6 @@ struct MenuBarView: View {
     /// widening the popover — `caption(_:)` is `fixedSize` on the vertical axis
     /// for exactly that reason.
     private static let width: CGFloat = 240
-
-    /// Tint strength over the system material. Opaque fill would kill the
-    /// vibrancy the popover is drawn with.
-    private static let boardTint: Double = 0.6
 
     @Environment(SessionModel.self) private var session
     @Environment(\.openWindow) private var openWindow
@@ -44,7 +39,7 @@ struct MenuBarView: View {
         }
         .padding(Spacing.md)
         .frame(width: Self.width)
-        .background(Palette.board.opacity(Self.boardTint))
+        .background(Palette.board)
     }
 
     // MARK: Phases
@@ -52,7 +47,7 @@ struct MenuBarView: View {
     private var idle: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             Button("Start recording") { session.start() }
-                .buttonStyle(PlateButtonStyle(reduceMotion: reduceMotion))
+                .buttonStyle(FolderButtonStyle(reduceMotion: reduceMotion, fillsWidth: true))
                 .keyboardShortcut(.defaultAction)
                 // Hint, not label: an accessible name that does not contain the
                 // visible one ("Start recording a lecture" vs "Start recording")
@@ -71,7 +66,7 @@ struct MenuBarView: View {
                 .foregroundStyle(Palette.ink)
 
             // Indeterminate progress is the status here, not decoration: the
-            // first run downloads a multi-gigabyte model and a still popover
+            // first run downloads a half-gigabyte model and a still popover
             // would read as hung. It stays under Reduce Motion for that reason.
             ProgressView()
                 .progressViewStyle(.linear)
@@ -112,7 +107,7 @@ struct MenuBarView: View {
                 : "\(session.course) · \(session.topic)")
 
             Button("Stop recording") { session.stop() }
-                .buttonStyle(PlateButtonStyle(reduceMotion: reduceMotion))
+                .buttonStyle(FolderButtonStyle(reduceMotion: reduceMotion, fillsWidth: true))
                 .keyboardShortcut(.defaultAction)
                 // The hint carries only what the label cannot. "Stops recording"
                 // would restate the button word for word, and a hint is read
@@ -145,7 +140,7 @@ struct MenuBarView: View {
             // a hint that restates the label is one more thing VoiceOver reads
             // before the button can be pressed.
             Button("Start recording again") { session.start() }
-                .buttonStyle(PlateButtonStyle(reduceMotion: reduceMotion))
+                .buttonStyle(FolderButtonStyle(reduceMotion: reduceMotion, fillsWidth: true))
                 .keyboardShortcut(.defaultAction)
         }
     }
@@ -215,7 +210,7 @@ private struct RecordingStamp: View {
                 // movement. Driven off the timeline rather than a stored timer
                 // because the view owns no other state.
                 //
-                // Hollow is a cinnabar outline, not an absent disc. With the disc
+                // Hollow is a `stamp` outline, not an absent disc. With the disc
                 // gone the mark falls back to the `rule` ring alone, which measures
                 // 1.67:1 on the dark board — this popover is board ground with no
                 // sheet in it (§5.6) — and reads as nothing at all, so the
@@ -261,30 +256,5 @@ private struct RecordingStamp: View {
 
     private static func isFilled(at date: Date) -> Bool {
         Int(date.timeIntervalSinceReferenceDate * 2) % 2 == 0
-    }
-}
-
-// MARK: - Primary button
-
-/// The one prominent control in the popover: `wash` fill inside a 1.5pt `plate`
-/// rule, `ui` Charter Bold in `ink`.
-///
-/// Not `.borderedProminent`: that would paint the system accent colour into a
-/// palette whose only pigment is cinnabar, and cinnabar has exactly three jobs.
-private struct PlateButtonStyle: ButtonStyle {
-    let reduceMotion: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(Typography.uiBold)
-            .foregroundStyle(Palette.ink)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, Spacing.sm)
-            .background(Palette.wash)
-            .overlay(Rectangle().strokeBorder(Palette.plate, lineWidth: Spacing.plateBorderOuter))
-            // 0.55 is the system's one documented opacity floor (the pulse), so
-            // press feedback borrows it rather than inventing a second value.
-            .opacity(configuration.isPressed ? 0.55 : 1)
-            .animation(Motion.tap.animation(reduceMotion: reduceMotion), value: configuration.isPressed)
     }
 }

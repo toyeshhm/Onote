@@ -7,7 +7,7 @@ import Foundation
 /// The Python CLI had this as `doctor`, and it earned its place: the failures
 /// here are all silent-until-it-matters. `claude` not being logged in costs you
 /// nothing until the moment the lecture ends and the notes never appear; the ASR
-/// models are a multi-gigabyte download that cannot happen in the ninety seconds
+/// models are a half-gigabyte download that cannot happen in the ninety seconds
 /// before class starts. Both are cheap to discover in advance and expensive to
 /// discover at the end.
 public struct Preflight: Sendable {

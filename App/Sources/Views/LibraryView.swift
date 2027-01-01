@@ -2,14 +2,13 @@ import Foundation
 import LectureKit
 import SwiftUI
 
-/// The library: a course as a scene with its lectures listed beneath it.
-/// listed beneath (`DESIGN.md` §5.2 and §5.4).
+/// The library: a course as a scene with its lectures listed beneath it
+/// (`DESIGN.md`, Components).
 ///
-/// Nothing here is a card. A course is a composition on the board inside a
-/// double plate border, and a lecture is a row on that same board separated from
-/// its neighbours by one hairline. Several courses stack as a folio, never as a
-/// grid of equal tiles: equal heights would make a course with two lectures and
-/// a course with forty look like the same object.
+/// A course is a folder, and a lecture is a row in it separated from its
+/// neighbours by one hairline. Several courses stack, never as a grid of equal
+/// tiles: equal heights would make a course with two lectures and a course with
+/// forty look like the same object.
 struct LibraryView: View {
 
     /// The course to show. `nil` stacks every course in the vault.
@@ -22,29 +21,21 @@ struct LibraryView: View {
     @Environment(SessionModel.self) private var session
 
     @State private var scanned: [LibraryCourse] = []
+    @State private var scenes: [String: Backdrop] = [:]
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
+            LazyVStack(alignment: .leading, spacing: Spacing.xxl) {
                 if folios.isEmpty {
                     EmptyPlate(course: nil, directory: session.settings.coursesDir)
                 } else {
-                    ForEach(Array(folios.enumerated()), id: \.element.id) { index, folio in
-                        // A hairline between plates, half a `mount` clear of
-                        // each, so two compositions read as two mounted sheets
-                        // on one board rather than one continuous list.
-                        if index > 0 {
-                            Rectangle()
-                                .fill(Palette.rule)
-                                .frame(height: Spacing.hair)
-                                .padding(.vertical, Spacing.xxl)
-                        }
+                    ForEach(folios) { folio in
                         CoursePlate(
                             course: folio.name,
                             lectures: folio.lectures,
                             directory: session.settings.lectureDirectory(course: folio.name),
-                            selection: $selection,
-                            sceneIndex: index)
+                            scene: scenes[folio.name],
+                            selection: $selection)
                     }
                 }
             }
@@ -99,6 +90,7 @@ struct LibraryView: View {
 
     private func reload() async {
         let settings = session.settings
+        scenes = await Scenery.assign(in: settings.coursesDir)
         // Scanning walks every course folder and opens every note's frontmatter;
         // off the main actor so a vault on a slow or unmounted network volume
         // cannot stall a frame.
@@ -114,6 +106,7 @@ private struct CoursePlate: View {
     let lectures: [LibraryLecture]
     /// Where a lecture for this course would land. Shown when there are none.
     let directory: URL
+    let scene: Backdrop?
     @Binding var selection: LibraryLecture?
 
     /// The header band.
@@ -122,18 +115,6 @@ private struct CoursePlate: View {
     /// it. Shorter than the record screen's hero, because a folio stacks several
     /// of these and a full-height band each would make two courses a scroll.
     private static let headerHeight = Spacing.mount * 2
-
-    /// The course's scene, spread across the set rather than hashed to it.
-    ///
-    /// `Scenery.scene(for:)` hashes the course code, which is right in the
-    /// sidebar where each row is seen on its own. In a folio the courses are
-    /// stacked and adjacent, and with four scenes and three courses a hash
-    /// collision is likelier than not — two courses in a row drew the same
-    /// waterfall, which reads as a bug rather than as a coincidence. Position in
-    /// the list cannot collide.
-    let sceneIndex: Int
-
-    private var scene: Backdrop? { Scenery.scene(atOffset: sceneIndex) }
 
     /// 6pt, per §5.2. The scale has no 6, so it is spelled the way `CourseRow`
     /// spells its disc: `sm` less two hairlines.
@@ -156,7 +137,7 @@ private struct CoursePlate: View {
                 rows
             }
         }
-        // Zero padding so the plate image reaches the inner hairline. Everything
+        // Zero padding so the scene reaches the edge of the folder. Everything
         // that is type carries its own inset instead.
         .plateFrame(padding: 0)
     }
@@ -188,10 +169,6 @@ private struct CoursePlate: View {
                 .foregroundStyle(Palette.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)   // a long course name shrinks; it never wraps
-
-            Rectangle()
-                .fill(Palette.rule)
-                .frame(height: Spacing.hair)
 
             // How many lectures are filed here and when the latest was, set as
             // one line. Never a pill or a chip row.
@@ -239,7 +216,7 @@ private struct CoursePlate: View {
                     Rectangle()
                         .fill(Palette.rule)
                         .frame(height: Spacing.hair)
-                        .padding(.horizontal, Spacing.md)
+                        .padding(.horizontal, Spacing.xl)
                 }
                 LectureRow(
                     lecture: lecture,
@@ -256,10 +233,8 @@ private struct CoursePlate: View {
 
 // MARK: - Library sheet row
 
-/// One dated specimen filed under a course (`DESIGN.md` §5.4).
-///
-/// Board ground, no card, no border, no shadow: the row is a region of the
-/// board, and the hairlines above and below it are the only structure it gets.
+/// One lecture in a course's folder. The hairlines above and below it are the
+/// only structure it gets.
 private struct LectureRow: View {
     let lecture: LibraryLecture
     let isSelected: Bool
@@ -267,9 +242,6 @@ private struct LectureRow: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isHovering = false
-
-    /// 72pt, per §5.4: `mount` plus `sm`. No single token is that tall.
-    private static let rowHeight = Spacing.mount + Spacing.sm
 
     /// Selected is a full `wash` fill, hover the same fill at half strength —
     /// the same two values `CourseRow` uses, so a row behaves identically in
@@ -339,7 +311,7 @@ private struct LectureRow: View {
 
     var body: some View {
         Button(action: select) {
-            HStack(alignment: .top, spacing: Spacing.md) {
+            HStack(alignment: .center, spacing: Spacing.lg) {
                 if lecture.isReading {
                     SheetMark()
                 } else {
@@ -364,20 +336,12 @@ private struct LectureRow: View {
                             .truncationMode(.tail)
                     }
 
-                    Spacer(minLength: 0)
-
-                    // Hangs at the bottom left, outside any framing rule,
-                    // exactly where "Drawn from nature by W.H. Fitch" sits on a
-                    // Curtis plate. One line, never a chip row.
-                    SpecimenLabel(
-                        title: displayCourse,
-                        detail: "\(lecture.date) · \(sourceText)")
+                    SpecimenLabel(title: [lecture.date, sourceText].filter { !$0.isEmpty }.joined(separator: " · "))
                 }
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, Spacing.md)
-            .padding(.vertical, Spacing.sm)
-            .frame(height: Self.rowHeight, alignment: .leading)
+            .padding(.horizontal, Spacing.xl)
+            .padding(.vertical, Spacing.md)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
