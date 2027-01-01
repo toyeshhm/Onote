@@ -162,7 +162,8 @@ struct FirstRunView: View {
     // MARK: Remedies
     //
     // Each appears only while its own check is not `.ok`, and every one of them
-    // re-runs the checks when it returns.
+    // re-runs the checks when it returns. The vault is the exception: a writable
+    // wrong folder passes, so its button is always there.
 
     @ViewBuilder private func remedy(for row: Row) -> some View {
         switch (row.id, row.state) {
@@ -176,8 +177,8 @@ struct FirstRunView: View {
                     .accessibilityHint("Opens System Settings at Privacy & Security, scrolled to the microphone switches")
             }
 
-        case ("vault", .fail):
-            Button("Choose another vault…") { chooseVault() }
+        case ("vault", .some):
+            Button("Change vault…") { chooseVault() }
                 .buttonStyle(SlipButtonStyle(reduceMotion: reduceMotion))
                 .accessibilityHint("Picks the folder your notes are filed into")
 
@@ -187,8 +188,16 @@ struct FirstRunView: View {
         // the signed-out remedy and in no other claude detail.
         case ("claude", .fail), ("claude", .warn):
             if row.detail.contains("/login") {
-                signedOutCommand
+                step("In Terminal, run claude:", command: "claude")
+                step("Then, inside claude, sign in:", command: "/login")
             } else {
+                // `.warn` means it was found and the test call failed, which an
+                // install would not fix.
+                if row.state == .fail {
+                    step("In Terminal, install it:", command: "curl -fsSL https://claude.ai/install.sh | bash")
+                    step("Then run it:", command: "claude")
+                    step("Inside claude, sign in, then press Check again:", command: "/login")
+                }
                 Button("Locate claude…") { chooseClaude() }
                     .buttonStyle(SlipButtonStyle(reduceMotion: reduceMotion))
                     .accessibilityHint("Points the app at the claude binary")
@@ -204,23 +213,31 @@ struct FirstRunView: View {
         }
     }
 
-    /// Signing in happens in a terminal and cannot be done from inside this app,
-    /// so the remedy is the two exact lines to type, selectable and set as a code
-    /// block (`DESIGN.md` §5.5) because they are literal input rather than prose.
-    private var signedOutCommand: some View {
+    /// Installing and signing in happen in a terminal and cannot be done from
+    /// inside this app, so each remedy is the exact line to type, selectable,
+    /// copyable and set as a code block (`DESIGN.md` §5.5).
+    private func step(_ instruction: String, command: String) -> some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            Text(verbatim: "claude")
-            Text(verbatim: "/login")
+            Text(instruction)
+                .font(Typography.ui)
+                .foregroundStyle(Palette.inkSoft)
+            HStack(spacing: Spacing.sm) {
+                Text(verbatim: command)
+                    .font(Typography.code)
+                    .foregroundStyle(Palette.ink)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(Spacing.md)
+                    .background(Palette.wash)
+                    .overlay(Rectangle().strokeBorder(Palette.rule, lineWidth: Spacing.hair))
+                Button("Copy") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(command, forType: .string)
+                }
+                .buttonStyle(SlipButtonStyle(reduceMotion: reduceMotion))
+                .accessibilityLabel("Copy \(command)")
+            }
         }
-        .font(Typography.code)
-        .foregroundStyle(Palette.ink)
-        .textSelection(.enabled)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Spacing.md)
-        .background(Palette.wash)
-        .overlay(Rectangle().strokeBorder(Palette.rule, lineWidth: Spacing.hair))
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("In a terminal, run claude, then type slash login.")
     }
 
     private func chooseVault() {
