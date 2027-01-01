@@ -11,6 +11,13 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let session = SessionModel()
 
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        // The palette is dark only, so system light mode would draw dark-on-dark
+        // placeholders and controls. Set on the app so windows, sheets, alerts
+        // and the popover all follow.
+        NSApp.appearance = NSAppearance(named: .darkAqua)
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Here rather than in a view: the snapshot tool mounts the views, and
         // must never pick up a real recording.

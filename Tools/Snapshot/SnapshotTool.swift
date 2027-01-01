@@ -8,8 +8,7 @@ import SwiftUI
 /// Two approaches were tried. `ImageRenderer` is the obvious one and is wrong
 /// here: it does not lay out `ScrollView` or `NavigationSplitView`, so the
 /// capture pane rendered as a bare board and the whole window rendered
-/// byte-identically in both appearances — a design review comparing a file
-/// against itself. It also ignores `NSApp.appearance` and
+/// byte-identically in both appearances, back when there were two. It also ignores `NSApp.appearance` and
 /// `performAsCurrentDrawingAppearance`, both measured.
 ///
 /// Hosting the view in an offscreen `NSWindow` renders the real hierarchy,
@@ -20,43 +19,41 @@ import SwiftUI
 
 @MainActor
 func render(_ name: String, size: CGSize, _ view: @escaping @autoclosure () -> some View) {
-    for (suffix, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
-        let host = NSHostingView(rootView: AnyView(view()))
-        host.frame = CGRect(origin: .zero, size: size)
+    let host = NSHostingView(rootView: AnyView(view()))
+    host.frame = CGRect(origin: .zero, size: size)
 
-        let window = NSWindow(
-            contentRect: host.frame,
-            styleMask: [.borderless],
-            backing: .buffered,
-            defer: false
-        )
-        window.contentView = host
-        // This is what actually drives light/dark: dynamic NSColors resolve
-        // against the hosting window's appearance.
-        window.appearance = NSAppearance(named: appearance)
+    let window = NSWindow(
+        contentRect: host.frame,
+        styleMask: [.borderless],
+        backing: .buffered,
+        defer: false
+    )
+    window.contentView = host
+    // The app is dark only; dynamic NSColors resolve against this.
+    window.appearance = NSAppearance(named: .darkAqua)
 
-        host.layoutSubtreeIfNeeded()
-        // SwiftUI settles layout and async image loads over a run-loop turn or
-        // two; rendering immediately catches a half-built hierarchy.
-        RunLoop.main.run(until: Date().addingTimeInterval(0.35))
-        host.layoutSubtreeIfNeeded()
+    host.layoutSubtreeIfNeeded()
+    // SwiftUI settles layout and async image loads over a run-loop turn or
+    // two; rendering immediately catches a half-built hierarchy.
+    RunLoop.main.run(until: Date().addingTimeInterval(0.35))
+    host.layoutSubtreeIfNeeded()
 
-        guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else {
-            FileHandle.standardError.write(Data("no bitmap for \(name)\n".utf8))
-            continue
-        }
-        rep.size = size
-        host.cacheDisplay(in: host.bounds, to: rep)
-
-        guard let png = rep.representation(using: .png, properties: [:]) else {
-            FileHandle.standardError.write(Data("no png for \(name)\n".utf8))
-            continue
-        }
-        let url = outputDirectory.appending(path: "\(name)-\(suffix).png")
-        try? png.write(to: url)
-        print("  \(url.lastPathComponent)")
-        window.contentView = nil
+    guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else {
+        FileHandle.standardError.write(Data("no bitmap for \(name)\n".utf8))
+        return
     }
+    rep.size = size
+    host.cacheDisplay(in: host.bounds, to: rep)
+
+    guard let png = rep.representation(using: .png, properties: [:]) else {
+        FileHandle.standardError.write(Data("no png for \(name)\n".utf8))
+        return
+    }
+    // The suffix stays so the README's image paths keep working.
+    let url = outputDirectory.appending(path: "\(name)-dark.png")
+    try? png.write(to: url)
+    print("  \(url.lastPathComponent)")
+    window.contentView = nil
 }
 
 let outputDirectory: URL = {
