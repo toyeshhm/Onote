@@ -4,6 +4,11 @@ options:
   deploymentTarget:
     macOS: "14.0"
   createIntermediateGroups: true
+  # Without a lockfile of its own, xcodebuild borrows LectureKit's and writes the
+  # app's packages into it, so every build left that tracked file modified.
+  postGenCommand: >-
+    mkdir -p Onote.xcodeproj/project.xcworkspace/xcshareddata/swiftpm &&
+    cp config/Package.resolved Onote.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/
 
 packages:
   LectureKit:
