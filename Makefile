@@ -29,8 +29,11 @@ check: lint app test
 lint:
 	swift build --package-path $(KIT) -Xswiftc -warnings-as-errors
 
+# One test at a time. Several block a thread (Vision, a child's pipes, hdiutil),
+# and in parallel they take every thread Swift concurrency has on a 3-core CI
+# runner, which then waits forever.
 test:
-	swift test --package-path $(KIT)
+	swift test --package-path $(KIT) --no-parallel
 	./scripts/test-install.sh
 
 # The .xcodeproj is generated and untracked, so every Xcode build regenerates it.
