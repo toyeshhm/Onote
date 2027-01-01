@@ -66,12 +66,7 @@ final class SessionModel {
     private var awake: NSObjectProtocol?
     private var lastLivePass = Date.distantPast
     private var hasDetected = false
-    /// How much of the transcript has already been sent to a live pass, in
-    /// characters. The confirmed transcript only ever grows by appending, so a
-    /// prefix length is enough to recover the part that is genuinely new — and
-    /// each pass then sends that part alone rather than re-sending the whole
-    /// lecture under a prompt that calls it "the new chunk".
-    private var summarisedChars = 0
+    private var liveCursor = LiveCursor()
     /// Why the last live pass failed, kept so the stall watcher's fifteen-second
     /// tick does not overwrite it with "Recording" before it has been read.
     private var liveFailure: String?
@@ -739,16 +734,13 @@ final class SessionModel {
         // saying nothing, which then has to be read around for the rest of the
         // lecture. Below the floor the pass is deferred, not skipped: the timer
         // does not restart, so it fires as soon as enough has been said.
-        let full = note.transcript
-        let alreadySent = summarisedChars
-        let newText = String(full.dropFirst(alreadySent))
-        guard newText.split(whereSeparator: \.isWhitespace).count >= settings.minWordsPerPass
+        guard let chunk = liveCursor.take(
+            from: note.transcript, minWords: settings.minWordsPerPass)
         else { return }
         lastLivePass = Date()
-        summarisedChars = full.count
 
         let seen = liveNotes
-        let prompt = NoteWriterPrompts.summariseChunk(newText: newText, notesSoFar: seen)
+        let prompt = NoteWriterPrompts.summariseChunk(newText: chunk.text, notesSoFar: seen)
         let markdown: String
         do {
             markdown = try await claude.run(
@@ -756,9 +748,8 @@ final class SessionModel {
         } catch {
             // A swallowed failure here is how the live pass hid for a whole term:
             // the recording looks healthy, the transcript keeps scrolling, and no
-            // notes ever appear. Give the text back so the next pass carries it
-            // rather than losing that stretch of the lecture, and say so.
-            summarisedChars = alreadySent
+            // notes ever appear. Give the text back and say so.
+            liveCursor.giveBack(chunk)
             let why = "Interim notes failed — "
                 + ((error as? LectureKitError).map(Self.describe) ?? error.localizedDescription)
             liveFailure = why
@@ -795,7 +786,7 @@ final class SessionModel {
         topic = note.topic
         notePath = nil
         hasDetected = false
-        summarisedChars = 0
+        liveCursor = LiveCursor()
         liveFailure = nil
         lastLivePass = Date()
         lastConfirmedAt = Date()
